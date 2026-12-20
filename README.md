@@ -6,37 +6,41 @@
 positional information). Other columns: one evolved 3 × 3 rule per random seed, each run
 from initial noise it never saw during evolution.*
 
-## Summary
+## Key findings
 
-- A neural cellular automaton (8 channels per cell, 3 × 3 neighbourhood, 656 parameters)
-  is evolved by CMA-ES. Its fitness uses **only pattern statistics**: radial spectrum,
-  Euler number, anisotropy, fill fraction, stability and alive terms. It never compares
-  with a target pixel by pixel. No gradients flow through the dynamics.
-- **Spots, oriented stripes and isotropic labyrinths emerge from noise in 5/5 seeds each.**
-  Test fitness is 0.40 ± 0.04, 0.40 ± 0.04 and 0.38 ± 0.03 (16 unseen initial
-  conditions). Labyrinths needed a second fitness version, because in v1 3/5 seeds made
-  stripes.
-- On the same statistical score Gray-Scott reaches 0.81–0.90 and the evolved rules
-  0.55–0.70 (scored after the same formation time). Pattern spectra are 0.42–0.54
-  similar to Gray-Scott's. The evolved patterns sit at the right wavelength but are less
-  regular. Like Gray-Scott, they regrow an erased window within 0.25 formation times,
-  persist for 8× their formation time, survive strong noise and keep their statistics on
-  256 × 256 grids they never saw.
-- **The French flag was not solved.** 4/5 seeds make one sharp boundary (two bands), and
-  1/5 makes three ragged bands. The boundary does not come from a gradient read by
-  thresholds. It forms where two fronts meet, so after damage it re-forms in a different
-  place. Two earlier fitness versions were exploited (salt-and-pepper noise, then a
-  uniform tissue); both failures are documented.
-- **Interpretation (M6):** every rule is driven by the Laplacian (removing it destroys every
-  pattern). None is reaction–diffusion in the strict sense: linear diffusion plus reaction
-  explains 41–70 % of the update, vs 96 %+ for Gray-Scott. None is a Turing instability:
-  the uniform state is unstable at all scales and the random update mask breaks the
-  symmetry. Seeds share this family of mechanism but differ in the details, for example
-  whether gradients are causally needed.
-- **Ablations (M7):** stochastic updates matter most. With synchronous updates 0/5 seeds
-  make spots; all get stuck on stripes. Wide populations beat long runs at a fixed budget
-  (pop 64 × 200: 0.41 ± 0.02; pop 16 × 800: 0.29 ± 0.06). OpenAI-ES ≈ CMA-ES > GA.
-  16 channels add nothing over 8.
+- **Local rules found from statistics alone.** A 656-parameter neural cellular automaton
+  (8 channels, 3 × 3 neighbourhood) is evolved by CMA-ES without backprop. Its fitness
+  uses pattern statistics only (radial spectrum, Euler number, anisotropy, fill,
+  persistence), never a pixel-by-pixel target. It grows spots, oriented stripes and
+  isotropic labyrinths from noise in 5/5 seeds each (test fitness 0.40 ± 0.04,
+  0.40 ± 0.04, 0.38 ± 0.03 on 16 unseen initial conditions).
+- **Less regular than Gray-Scott, similarly robust.**
+  - **Score:** 0.55–0.70 for the evolved rules vs 0.81–0.90 for Gray-Scott on the same
+    statistics, at the right wavelength but with a broader spectrum.
+  - **Regrowth:** erased windows regrow in a median 0.25 formation times, like
+    Gray-Scott.
+  - **Noise:** the patterns recover from strong noise.
+  - **Scale:** they keep their statistics on 256 × 256 grids never seen in training.
+- **Driven by the Laplacian, but not reaction–diffusion and not Turing.**
+  - Removing the Laplacian input destroys every pattern.
+  - Linear diffusion plus reaction explains only 41–70 % of the update, vs 96 %+ for
+    Gray-Scott.
+  - The uniform state is unstable at all scales, and the random update order breaks the
+    symmetry.
+  - Seeds share this family of mechanism but differ in details. For example, gradients
+    are causally needed by some spot rules and not by others.
+- **The French flag was not solved.** 4/5 seeds make one sharp boundary (two bands) and
+  1/5 makes three ragged bands. The boundary forms where two fronts meet, not from a
+  gradient read by thresholds, so after damage it re-forms elsewhere.
+- **Ablations: stochastic updates matter most.**
+  - With synchronous updates 0/5 seeds make spots; all get stuck on stripes.
+  - At a fixed budget a wide population beats a long run (64 × 200: 0.41 ± 0.02;
+    16 × 800: 0.29 ± 0.06).
+  - OpenAI-ES ≈ CMA-ES > GA, and 16 channels add nothing over 8.
+
+The limitations are stated in [§5](#5-limitations). Among them, two fitness definitions
+had to be repaired after evolution exploited them; the failed versions are kept in
+`results/runs/flag_v1` and `results/runs/labyrinth_v1`.
 
 Everything reported, including failed versions, is in `results/`. Design decisions and
 every failure are logged in [DECISIONS.md](DECISIONS.md).
@@ -112,7 +116,9 @@ persistence term (the pattern must not keep changing) and by an alive term (no b
 Fitness values are not comparable across targets (different terms). Training curves:
 ![fitness curves](results/figures/fitness_curves.png)
 
-Emergence from noise (NCA left, classical model right): `results/m5_compare/emergence_<target>.gif`.
+Emergence from noise (NCA left, classical model right): [spots](results/m5_compare/emergence_spots.gif),
+[stripes](results/m5_compare/emergence_stripes.gif), [labyrinth](results/m5_compare/emergence_labyrinth.gif),
+[flag](results/m5_compare/emergence_flag.gif).
 
 **Failures and what fixed them** (full log in [DECISIONS.md](DECISIONS.md)):
 
@@ -179,8 +185,9 @@ What the comparison shows:
 - **Flag.** Wolpert's model is perfect by construction on the training width. But its
   decay length is fixed, so on a twice-wider tissue the bands do not rescale (0.63).
   The evolved flags lose less on the wider tissue relative to their own score (0.64 →
-  0.51). They fail the damage test: the boundary re-forms ≈20 % of the width away from
-  where it was and stays there ([regeneration GIF](results/m5_compare/regeneration_flag.gif)).
+  0.51). They fail the damage test: 4/5 seeds never get back to 80 % of their pre-damage
+  layout. In the [regeneration GIF](results/m5_compare/regeneration_flag.gif) the boundary
+  re-forms ≈20 % of the width away from where it was and stays there.
   Positional information that depends on history is the clearest sign that the evolved
   flag mechanism is not gradient + threshold. Both edges matter: the source edge and the
   zero-padded far edge each launch a front, and the boundary forms where the fronts meet.
@@ -239,8 +246,8 @@ rule:
 
 - every homogeneous fixed point (1–4 per rule, found by Newton from 48 starts) is
   already unstable without spatial coupling (growth factor 1.1–3.6 per step at k = 0);
-- instability grows monotonically toward the grid scale, so linear theory predicts
-  λ ≈ 1.6 px, while the observed λ is 11–13.5 px;
+- the instability is strongest at the grid scale, so linear theory predicts λ ≈ 1.6 px,
+  while the observed λ is 10.8–13.5 px;
 - the uniform (mean-field) dynamics oscillate in 12/15 rules and saturate several
   channels at the ±5 clamp in the others.
 
@@ -249,8 +256,9 @@ instability. ([dispersion](results/m6_interpret/dispersion.png)). Gray-Scott in 
 regimes used here is not Turing either: its only uniform state (u, v) = (1, 0) is
 linearly stable, and patterns need a finite seed.
 
-**4. Symmetry breaking.** Started from exactly zero (a = 0), the evolved rules still form
-their pattern (fitness unchanged across initial amplitudes 0 to 1). The stochastic update
+**4. Symmetry breaking.** Started from exactly zero (a = 0), every pattern-target rule
+still forms its pattern. Its fitness is within 0.09 of the value at the trained amplitude
+(0.1), across amplitudes 0 to 1. The stochastic update
 mask alone breaks the symmetry. Gray-Scott forms nothing from small uniform noise (score
 0.00 at a ≤ 0.01) and needs its seeded squares.
 
@@ -271,7 +279,7 @@ Further measurements:
 - **Function classes:** RD R² is 0.58–0.72 and RDnl R² 0.76–0.88.
 - **Noise sensitivity:** two seeds depend on the initial noise. Seed 1 needs noise of
   amplitude ≥ 0.1 (fitness 0.17 from a zero start), and seed 2 fails at amplitude 1
-  (0.09). The pattern-target rules are insensitive to it.
+  (0.09). The pattern-target rules are much less sensitive (see point 4).
 
 
 ### 3.4 Do different seeds converge to the same mechanism?
@@ -305,8 +313,8 @@ They differ in these:
 | change from the default | test fitness | per seed | seeds that make spots |
 |---|---|---|---|
 | **default** (C = 8, 3×3, fire rate 0.5, CMA-ES, pop 32 × 400) | 0.40 ± 0.04 | 0.41, 0.38, 0.45, 0.40, 0.34 | 5/5 |
-| C = 4 channels | 0.32 ± 0.07 | 0.26, 0.35, 0.26, 0.43, 0.28 | 3/5 (2 make stripes) |
-| C = 16 channels (2,464 params) | 0.39 ± 0.04 | 0.35, 0.41, 0.45, 0.40, 0.36 | 5/5 |
+| C = 4 channels (336 params) | 0.32 ± 0.07 | 0.26, 0.35, 0.26, 0.43, 0.28 | 3/5 (2 make stripes) |
+| C = 16 channels (1,296 params) | 0.39 ± 0.04 | 0.35, 0.41, 0.45, 0.40, 0.36 | 5/5 |
 | 5×5 perception | 0.33 ± 0.12 | 0.24, 0.47, 0.25, 0.22, 0.48 | 2/5 (3 make stripes) |
 | synchronous updates (fire rate 1) | 0.27 ± 0.02 | 0.23, 0.28, 0.29, 0.27, 0.28 | **0/5** (all make stripes) |
 | OpenAI-ES (σ 0.05, Adam lr 0.03) | 0.42 ± 0.09 | 0.50, 0.31, 0.48, 0.49, 0.31 | 5/5 |
@@ -326,8 +334,8 @@ compared with the seed-to-seed spread.
   easy solution.
 - **A failure mode, not a capacity limit.** The stripes trap shows up whenever the
   search is harder: 2/5 seeds with 4 channels and 3/5 with 5×5 perception. The two 5×5
-  seeds that escaped are the best spot rules of the whole study (0.47, 0.48), so the
-  larger neighbourhood helps when it does not hurt. 16 channels change nothing, so the
+  seeds that escaped are among the best spot rules of the study (0.47, 0.48; only one
+  OpenAI-ES seed is higher, 0.50), so the larger neighbourhood helps when it does not hurt. 16 channels change nothing, so the
   default 8 channels are not the bottleneck at this budget.
 - **Optimiser.** At equal budget OpenAI-ES (tuned σ) has the best mean, but it splits into
   very good (≈0.49) and mediocre (≈0.31) seeds. CMA-ES is between them and more
@@ -339,8 +347,14 @@ compared with the seed-to-seed spread.
   long refinement.
 
 
-## 6. Limitations
+## 5. Limitations
 
+- **The French flag was not solved.** No seed produced three clean bands (§3.1, §3.2),
+  and the evolved boundary is history-dependent.
+- **Fitness repairs.** The labyrinth fitness was repaired once (v1: 3/5 seeds made
+  stripes, kept in `results/runs/labyrinth_v1`). The flag fitness was repaired after two
+  exploits: v1's salt-and-pepper noise is kept in `results/runs/flag_v1`, and the
+  purity-gated version is documented in DECISIONS.md.
 - **The fitness defines the task.** Every target needed at least one round of fitness
   repair after evolution exploited a loophole (pixel noise, stripes-as-labyrinth,
   salt-and-pepper flags, uniform tissue). The final definitions were fixed after
@@ -360,7 +374,7 @@ compared with the seed-to-seed spread.
 - **No backprop baseline.** The optional differentiable-NCA baseline was not built, so
   the cost of evolution vs gradient training is not measured here.
 
-## 7. What I learned
+## 6. What I learned
 
 - **Statistical fitness functions get exploited first.** In this project,
   evolution's first answer to every target was a cheap statistical forgery: pixel noise
@@ -373,14 +387,35 @@ compared with the seed-to-seed spread.
   scores both trivial solutions at exactly 0 (mutual information) mattered more than
   any optimiser setting.
 - **Regeneration comes almost for free for periodic patterns.** Rules evolved only to
-  *form* a pattern from noise also re-form it after damage, at the same speed as Gray-Scott.
+  *form* a pattern from noise also re-form it after damage, at a similar speed to
+  Gray-Scott when measured in formation times.
   The same is not true for the flag: a pattern that depends on global position needs a
   mechanism that stores position, and the evolved one does not.
 - **"Looks like reaction–diffusion" is a testable claim.** It is best tested causally
   (ablate the gradient or Laplacian inputs and watch the pattern) and by function class
   (how much of the update an additive Laplacian model explains), not by eye.
 
-## 8. Reproduce
+## 7. Reproduce
+
+### Quick start (≈5 min, CPU only)
+
+```powershell
+git clone https://github.com/Lawl1et-1/morphogen.git
+cd morphogen
+python -m venv .venv
+.venv\Scripts\pip install -r requirements.txt
+.venv\Scripts\pip install -e .
+$env:PYTHONUTF8=1
+.venv\Scripts\python -m pytest -q
+.venv\Scripts\python -u experiments\evolve.py --config configs\spots.yaml --seeds 0 --name quickstart --set evo.generations=QS_GENS
+```
+
+The last command evolves a spots rule for QS_GENS generations and writes
+`results/runs/quickstart/seed0/final.png`. Expect a test fitness of roughly QS_FIT. That
+is the start of spot formation; the full 400 generations reach ≈0.40. On Linux or macOS,
+use `.venv/bin/` instead of `.venv\Scripts\` and `export PYTHONUTF8=1`.
+
+### Full pipeline
 
 ```powershell
 # environment (Python 3.10+; CPU works, CUDA used here)
@@ -415,7 +450,7 @@ $env:PYTHONUTF8=1
 needed). It runs the evolved rules and Gray-Scott side by side in JavaScript. You can paint
 damage with the mouse and change noise, fire rate and speed.
 
-## 9. Future work
+## 8. Future work
 
 - **Flag:** a curriculum (two bands first, then three), the large budget, or a fitness
   term for boundary *position* across damaged and undamaged runs, which would select
@@ -440,8 +475,13 @@ morphogen/      nca.py, evolution.py (CMA-ES / OpenAI-ES / GA), fitness.py, task
 experiments/    m1_baselines, evolve, m5_compare, m6_interpret, m7_ablations, m8_*
 tests/          pytest: grid update & locality, fitness metrics, Gray-Scott sanity, ...
 docs/           method.md, fitness.md
-results/        runs/<target>/seed<k>/ (rule, log, final.png, emergence.gif),
+results/        runs/<target>/seed<k>/ (rule best.npz, config, log, history, final.png;
+                emergence.gif is regenerated by the scripts and not versioned),
                 m1_baselines, m5_compare, m6_interpret, m7_ablations, figures
 demo/           index.html (self-contained interactive demo)
 PLAN.md, PROGRESS.md, DECISIONS.md, FINAL_SUMMARY.md
 ```
+
+## License
+
+MIT, see [LICENSE](LICENSE).
