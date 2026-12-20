@@ -225,7 +225,7 @@ TEMPLATE = r"""<!DOCTYPE html>
 // ---------------------------------------------------------------- language + theme
 const I18N = {
   en: { title: "MORPHOGEN: evolved pattern rules vs reaction-diffusion",
-    lede: "Left: a local update rule <em>discovered</em> by neuroevolution (CMA-ES) from pattern statistics alone. Right: the classical model (Gray-Scott reaction-diffusion, or Wolpert's positional gradient for the flag). Click or drag on either canvas to erase tissue and watch it regrow.",
+    lede: "Left: a local update rule <em>discovered</em> by neuroevolution (CMA-ES) from pattern statistics alone. Right: the classical model (Gray-Scott reaction-diffusion, or Wolpert's positional gradient for the flag). Press and drag on either canvas to erase tissue; release to watch it regrow.",
     speed: "Speed (steps per frame)", noise: "Noise added every step", brush: "Brush radius (damage)",
     fire: "NCA fire rate (fraction of cells updated per step)",
     play: "Play", pause: "Pause", reset: "New random start", cut: "Erase centre",
@@ -246,7 +246,7 @@ const I18N = {
     ablL: "<li>Synchronous updates: 0 of 5 seeds make spots; all five make stripes instead.</li><li>Population 64 × 200 generations (0.41 ± 0.02) beats 16 × 800 (0.29 ± 0.06) at the same budget.</li><li>OpenAI-ES (0.42 ± 0.09) is about level with CMA-ES (0.40 ± 0.04); both beat the GA (0.34 ± 0.02).</li>",
     more: "Full details, methods and reproducible code: README on GitHub" },
   fr: { title: "MORPHOGEN : règles de motifs évoluées vs réaction-diffusion",
-    lede: "À gauche : une règle de mise à jour locale <em>découverte</em> par neuroévolution (CMA-ES) à partir des seules statistiques du motif. À droite : le modèle classique (réaction-diffusion de Gray-Scott, ou gradient positionnel de Wolpert pour le drapeau). Cliquez ou faites glisser sur l'un des deux canevas pour effacer du tissu et le regarder repousser.",
+    lede: "À gauche : une règle de mise à jour locale <em>découverte</em> par neuroévolution (CMA-ES) à partir des seules statistiques du motif. À droite : le modèle classique (réaction-diffusion de Gray-Scott, ou gradient positionnel de Wolpert pour le drapeau). Appuyez et faites glisser sur l'un des deux canevas pour effacer du tissu ; relâchez pour le regarder repousser.",
     speed: "Vitesse (pas par image)", noise: "Bruit ajouté à chaque pas", brush: "Rayon du pinceau (dégâts)",
     fire: "Taux de mise à jour de l'ACN (fraction des cellules mises à jour par pas)",
     play: "Lecture", pause: "Pause", reset: "Nouveau départ aléatoire", cut: "Effacer le centre",
@@ -396,14 +396,22 @@ function applyTheme(){ document.documentElement.dataset.theme=theme;
   document.querySelectorAll('[data-theme-choice]').forEach(b=>b.setAttribute('aria-pressed', b.dataset.themeChoice===theme)); }
 document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{ lang=b.dataset.lang; store(LANG_KEY, lang); applyLang(); });
 document.querySelectorAll('[data-theme-choice]').forEach(b=>b.onclick=()=>{ theme=b.dataset.themeChoice; store(THEME_KEY, theme); applyTheme(); });
-// brush: click or drag on either canvas erases tissue (pointer events: mouse, pen and touch)
-function brush(canvas, model, e){ const r=canvas.getBoundingClientRect();
-  const x=(e.clientX-r.left)/r.width*canvas.width, y=(e.clientY-r.top)/r.height*canvas.height;
-  model.erase(x,y,+$('brush').value * canvas.width/96); }
-for(const [c,get] of [[cA,()=>A],[cB,()=>B]]){ let down=false;
-  c.addEventListener('pointerdown',e=>{ down=true; c.setPointerCapture(e.pointerId); e.preventDefault(); brush(c,get(),e); });
-  c.addEventListener('pointermove',e=>{ if(down) brush(c,get(),e); });
-  const up=()=>{ down=false; }; c.addEventListener('pointerup',up); c.addEventListener('pointercancel',up); }
+// brush: press and drag on either canvas to erase tissue (pointer events: mouse, pen and touch).
+// The evolved rules regrow a hole within a few frames, so while the button is held the area under
+// the pointer is erased again on every frame; regrowth starts when the button is released.
+const strokes = new Map();  // canvas -> {get, x, y} while pressed
+function cellsAt(canvas, e){ const r=canvas.getBoundingClientRect();
+  return [(e.clientX-r.left)/r.width*canvas.width, (e.clientY-r.top)/r.height*canvas.height]; }
+function brushR(canvas){ return +$('brush').value * canvas.width/96; }
+for(const [c,get] of [[cA,()=>A],[cB,()=>B]]){
+  c.addEventListener('pointerdown',e=>{ c.setPointerCapture(e.pointerId); e.preventDefault();
+    const [x,y]=cellsAt(c,e); strokes.set(c,{get,x,y}); get().erase(x,y,brushR(c)); });
+  c.addEventListener('pointermove',e=>{ const st=strokes.get(c); if(!st) return;
+    const [x,y]=cellsAt(c,e), r=brushR(c), n=Math.max(1, Math.ceil(Math.hypot(x-st.x, y-st.y)/Math.max(1, r/2)));
+    for(let i=1;i<=n;i++) st.get().erase(st.x+(x-st.x)*i/n, st.y+(y-st.y)*i/n, r);  // no gaps on fast strokes
+    st.x=x; st.y=y; });
+  const up=()=>strokes.delete(c);
+  c.addEventListener('pointerup',up); c.addEventListener('pointercancel',up); c.addEventListener('lostpointercapture',up); }
 $('play').onclick=()=>{ running=!running; $('play').textContent=running?T().pause:T().play; };
 $('reset').onclick=()=>{ A.reset(); B.reset(); };
 $('cut').onclick=()=>{ const r=RULES[target];
@@ -414,6 +422,7 @@ function labels(){ $('spV').textContent=$('speed').value; $('nzV').textContent=f
 document.querySelectorAll('input').forEach(i=>i.oninput=labels); labels();
 function frame(){ if(running){ const n=+$('speed').value, nz=$('noise').value/1000, fr=$('fire').value/100;
     for(let i=0;i<n;i++){ A.step(fr, nz); B.step(REF_STEPS, nz); } }
+  for(const [c,st] of strokes) st.get().erase(st.x, st.y, brushR(c));  // held brush keeps the hole open
   A.draw(imgA); xA.putImageData(imgA,0,0); B.draw(imgB); xB.putImageData(imgB,0,0);
   requestAnimationFrame(frame); }
 applyLang(); setup(target); frame();
