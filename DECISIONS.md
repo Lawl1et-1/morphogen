@@ -43,3 +43,34 @@ Newest entries at the bottom of each milestone section. Each entry: what, why, a
 - Per-class scores of GS presets (L=64, mean of 8 runs): every preset scores highest on its own
   target (spots 0.92, stripes 0.90, labyrinth 0.83; best off-diagonal 0.73). The labyrinth vs
   stripes margin is the smallest, so the anisotropy term matters.
+
+## M2 — NCA and fitness
+- **NCA architecture**: C=8 channels, perception = [identity, Sobel-x/8, Sobel-y/8, 9-point
+  Laplacian] per channel (32 features), MLP 32 -> 16 (tanh) -> 8, no output bias, residual
+  update, fire rate 0.5, state clamp ±5. 656 parameters. Sobel filters are kept (standard NCA
+  perception, Mordvintsev et al. 2020) although they break rotation invariance: oriented
+  stripes need some notion of direction, and the Laplacian channel lets the rule be
+  reaction-diffusion-like if that is what evolution finds. Isotropic-only perception is not
+  part of the requested ablations (left to future work).
+- **Speed**: perception is linear, so W1ᵀ·[filters * s] is folded into one k×k kernel per
+  individual, and the whole population runs as grouped convolutions (cudnn.benchmark with
+  deterministic algorithms). 0.69 s per generation (32 individuals × 4 inits × 256 steps on 64²)
+  vs 1.3 s for the first einsum version; results are bit-identical across repeated runs.
+  An explicit perceive()+mlp() path is kept and unit-tested against the fast path.
+- **Boundaries**: torus for pattern targets (like the GS baseline); cylinder (periodic in y,
+  zero padding in x) for the French flag, with a fixed source channel on the left column.
+- **Fitness v1 failed**: spectrum was one additive term among five. A 100-generation CMA-ES
+  trial converged to flickering high-contrast pixel noise (spectral score 0.05,
+  stability 0, fitness 0.30): isotropy + fill + bimodality alone paid enough.
+  **Fix (v2)**: spectral score multiplies the shape terms
+  (`score = gate·spec·(0.3 + 0.7·shape)`), a wide (σ=0.6 in log k) band is averaged with the
+  narrow (σ=0.25) one so coarse structure still gets partial credit, and the stability factor
+  range was widened from 0.6–1 to 0.4–1. With v2 the same trial (150 generations) produced
+  isolated blobs at roughly the right spacing (spectral 0.54, topology 0.92). GS presets still
+  score highest on their own class (docs/fitness.md).
+- **Selection of the reported rule**: the generation-best individual is noisy (fresh inits
+  each generation). Every 10 generations the generation's best and the optimiser mean are
+  re-scored on 8 fixed held-out initial conditions; the returned rule is the best of these.
+  Final numbers are on a *different* set of 16 test initial conditions (seed 2,000,000).
+- **Budget per run** (small config): popsize 32, 400 generations = 12,800 rule evaluations,
+  ~5 min on the GTX 1660 Ti. Large configs: popsize 64, 1000 generations, 8 inits.

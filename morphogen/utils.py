@@ -30,7 +30,7 @@ def seed_everything(seed: int) -> None:
     torch.manual_seed(seed)
     torch.cuda.manual_seed_all(seed)
     torch.backends.cudnn.deterministic = True
-    torch.backends.cudnn.benchmark = False
+    torch.backends.cudnn.benchmark = True  # picks among deterministic algorithms only
 
 
 def load_config(path: str | Path, overrides: dict | None = None) -> dict:

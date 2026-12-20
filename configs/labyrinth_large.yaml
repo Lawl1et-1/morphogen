@@ -1,0 +1,7 @@
+inherit: labyrinth.yaml
+name: labyrinth_large
+evo:
+  popsize: 64
+  generations: 1000
+task:
+  n_init: 8

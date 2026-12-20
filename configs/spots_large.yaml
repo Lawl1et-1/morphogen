@@ -1,0 +1,7 @@
+inherit: spots.yaml
+name: spots_large
+evo:
+  popsize: 64
+  generations: 1000
+task:
+  n_init: 8

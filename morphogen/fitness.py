@@ -188,7 +188,7 @@ def pattern_stats(x: torch.Tensor, wavelength: float) -> dict[str, torch.Tensor]
     b = x > 0.5
     n_expected = (L * L) / (HEX_AREA * wavelength ** 2)
     return {
-        "spec": spectral_band_score(x, wavelength),
+        "spec": spectral_band_score(x, wavelength, SPEC_WIDTHS[0]),
         "aniso": orientation_anisotropy(x, wavelength),
         "euler_density": euler_number(b) / n_expected,
         "fill": b.float().mean((-2, -1)),
@@ -209,18 +209,21 @@ def _gauss(v: torch.Tensor, mu: float, sd: float) -> torch.Tensor:
 
 
 TARGET_WEIGHTS = {
-    # term: weight; all terms are in [0, 1]
-    "spots": {"spec": 0.35, "iso": 0.15, "topo": 0.25, "fill": 0.10, "bimodality": 0.15},
-    "stripes": {"spec": 0.35, "aniso": 0.25, "topo": 0.15, "fill": 0.10, "bimodality": 0.15},
-    "labyrinth": {"spec": 0.35, "iso": 0.20, "topo": 0.20, "fill": 0.10, "bimodality": 0.15},
+    # shape terms (all in [0, 1]); they multiply the spectral gate, see pattern_score
+    "spots": {"iso": 0.25, "topo": 0.40, "fill": 0.15, "bimodality": 0.20},
+    "stripes": {"aniso": 0.45, "topo": 0.20, "fill": 0.15, "bimodality": 0.20},
+    "labyrinth": {"iso": 0.30, "topo": 0.35, "fill": 0.15, "bimodality": 0.20},
 }
+SPEC_WIDTHS = (0.25, 0.6)  # narrow + wide log-wavenumber bands (wide = shaping signal)
+SHAPE_FLOOR = 0.3          # score = gate * spec * (SHAPE_FLOOR + (1-SHAPE_FLOOR) * shape)
 
 
 def pattern_terms(x: torch.Tensor, target: str, wavelength: float) -> dict[str, torch.Tensor]:
     """Per-term scores in [0,1] for a pattern target."""
     s = pattern_stats(x, wavelength)
+    wide = spectral_band_score(x, wavelength, SPEC_WIDTHS[1])
     t = {
-        "spec": s["spec"],
+        "spec": 0.5 * s["spec"] + 0.5 * wide,
         "bimodality": s["bimodality"],
         "contrast_gate": (s["std"] / 0.3).clamp(0, 1),
     }
@@ -242,11 +245,15 @@ def pattern_terms(x: torch.Tensor, target: str, wavelength: float) -> dict[str, 
 
 
 def pattern_score(x: torch.Tensor, target: str, wavelength: float):
-    """Static score of a pattern snapshot: contrast_gate * weighted sum of terms."""
+    """Static score of a snapshot in [0, 1]:
+        contrast_gate * spec * (SHAPE_FLOOR + (1 - SHAPE_FLOOR) * sum_k w_k * term_k)
+    The spectrum is a multiplicative gate: without structure at the target wavelength
+    nothing else counts (otherwise high-contrast pixel noise scores ~0.3, see DECISIONS)."""
     t = pattern_terms(x, target, wavelength)
     w = TARGET_WEIGHTS[target]
-    score = sum(w[k] * t[k] for k in w)
-    return t["contrast_gate"] * score, t
+    shape = sum(w[k] * t[k] for k in w)
+    t["shape"] = shape
+    return t["contrast_gate"] * t["spec"] * (SHAPE_FLOOR + (1 - SHAPE_FLOOR) * shape), t
 
 
 # ------------------------------------------------------------------ French flag
@@ -301,5 +308,5 @@ def stability_factor(x0: torch.Tensor, x1: torch.Tensor) -> torch.Tensor:
 def combine(score_t: torch.Tensor, score_t2: torch.Tensor, stab: torch.Tensor,
             alive: torch.Tensor) -> torch.Tensor:
     """Final fitness of one rollout: mean of the static scores at T and T+dT,
-    scaled by pixel stability (0.6 .. 1) and zeroed if the state blew up (alive=0)."""
-    return 0.5 * (score_t + score_t2) * (0.6 + 0.4 * stab) * alive
+    scaled by pixel stability (0.4 .. 1) and by `alive` (0 if the state blew up)."""
+    return 0.5 * (score_t + score_t2) * (0.4 + 0.6 * stab) * alive

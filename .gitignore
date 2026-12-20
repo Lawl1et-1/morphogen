@@ -5,3 +5,4 @@ __pycache__/
 results/**/checkpoints_tmp/
 *.log
 *.egg-info/
+logs/
