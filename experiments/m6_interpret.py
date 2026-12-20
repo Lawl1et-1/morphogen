@@ -264,20 +264,29 @@ def plots(allres):
     fig, axes = plt.subplots(1, len(targets), figsize=(4 * len(targets), 3.2), squeeze=False)
     for ax, t in zip(axes[0], targets):
         for sd, r in allres[t].items():
-            j = r["main_fixed_point"]
-            if j is None:
+            if not r.get("stability"):
                 continue
+            # the uniform dynamics usually oscillate (no attracting fixed point): use the
+            # homogeneous fixed point nearest to where they end up, and say so in the label
+            j = r["main_fixed_point"]
+            near = j is None
+            if near:
+                j = int(np.argmin([st["distance_to_attractor"] for st in r["stability"]]))
             rad = np.array(r["stability"][j]["radial"])
             k = np.arange(len(rad))
-            line, = ax.plot(k[1:], rad[1:], alpha=0.8, label=f"seed {sd}")
+            line, = ax.plot(k[1:], rad[1:], alpha=0.8,
+                            label=f"seed {sd}" + (" (nearest f.p.)" if near else ""))
             if "wavelength_obs" in r:
                 ax.axvline(64 / r["wavelength_obs"], color=line.get_color(), ls=":", lw=1)
         ax.axhline(1.0, color="k", lw=1)
         ax.set_xlabel("wavenumber (cycles / 64 px)")
-        ax.set_title(f"{t}: linear growth factor / step")
+        ax.set_title(t)
+        ax.set_yscale("log")
         ax.grid(alpha=0.3)
     axes[0][0].set_ylabel("max |eigenvalue| (>1 = unstable)")
     axes[0][0].legend(fontsize=7)
+    fig.suptitle("Linear growth factor per step of perturbations of the homogeneous state "
+                 "(dotted: observed pattern wavenumber)", fontsize=10)
     fig.tight_layout()
     fig.savefig(OUT / "dispersion.png", dpi=130)
     plt.close(fig)
