@@ -1,38 +1,53 @@
 # PROGRESS
 
-_Last updated: M1 complete._
+_Last updated: 2026-12-20, during M3/M4 runs._
 
 ## Status
 | Milestone | State |
 |-----------|-------|
 | M1 grid + baselines + tests | DONE |
-| M2 NCA + fitness | next |
-| M3 evolve spots | todo |
-| M4 all targets | todo |
-| M5 comparison + robustness | todo |
-| M6 rule interpretation | todo |
-| M7 ablations | todo |
-| M8 README + figures + demo | todo |
+| M2 NCA + fitness | DONE |
+| M3 evolve spots | runs finishing (seeds 0-3 done, seed 4 running) |
+| M4 all targets | queued in background chain (stripes -> labyrinth -> flag) |
+| M5 comparison + robustness | script written (`experiments/m5_compare.py`), not yet run on all targets |
+| M6 rule interpretation | script written + validated on Gray-Scott, first spots results |
+| M7 ablations | script written (`experiments/m7_ablations.py`), not run |
+| M8 README + figures + demo | demo generator written + checked in browser; README todo |
 
 ## Done
-- M1: `morphogen/baselines.py` (Gray-Scott incl. anisotropic diffusion, Wolpert flag),
-  `morphogen/fitness.py` (spectrum, anisotropy, Euler number, periodic components, target
-  scores, flag score, stability), `morphogen/viz.py`, tests (16 passing),
-  `experiments/m1_baselines.py` -> `results/m1_baselines/{gallery.png, gs_*.gif, metrics.json}`.
+- M1: baselines (Gray-Scott incl. anisotropic, Wolpert), pattern statistics, tests.
+- M2: batched NCA (grouped conv), tasks, CMA-ES / OpenAI-ES / GA, fitness v2, runner, docs/fitness.md, docs/method.md.
+- M3 partial: spots seeds 0-3 test fitness 0.41, 0.38, 0.45, ~0.41 (GS spots ~0.87 on the same scale).
+- M6 tooling: `morphogen/interpret.py` (function-class MLP test, backward-elimination sparse
+  regression, filter importance, causal filter ablation, fixed points, lattice dispersion).
+  Validated on Gray-Scott (exact equations recovered; RD class R2 ~0.97).
 
-## In progress / next exact step
-- M2: write `morphogen/nca.py` (batched over individuals: params tensor (P, n)), tests for the
-  update, then `docs/fitness.md`.
+## In progress / next exact steps
+1. Wait for background chain: `logs/stripes.log`, `logs/labyrinth.log`, `logs/flag.log`
+   (each 5 seeds, ~5 min/seed). Check `results/runs/<target>/aggregate.json` and `seeds.png`.
+2. Quick OpenAI-ES sanity run before ablations (sigma 0.1, lr 0.03), then
+   `python experiments/m7_ablations.py` (~40 runs, ~3.5 h).
+3. `python experiments/m5_compare.py` and `python experiments/m6_interpret.py` once all targets exist.
+4. `python experiments/m8_export_web.py`, README, FINAL_SUMMARY.md.
 
 ## Known bugs / caveats
-- none yet
+- Stdout of `experiments/evolve.py` is block-buffered when redirected: use `python -u`
+  (each run also writes `results/runs/<name>/seed<k>/log.txt` line by line).
+- Windows: set `PYTHONUTF8=1` (some outputs contain unicode).
+- GPU runs are deterministic per machine (cuDNN deterministic), not necessarily across GPUs.
 
 ## How to resume
 ```powershell
 cd D:\rayanportfolio\morphogen
+$env:PYTHONUTF8=1
 .venv\Scripts\python.exe -m pytest -q
-.venv\Scripts\python.exe experiments\m1_baselines.py
+# finished seeds are skipped automatically:
+foreach ($t in "spots","stripes","labyrinth","flag") { .venv\Scripts\python.exe -u experiments\evolve.py --config configs\$t.yaml }
+.venv\Scripts\python.exe -u experiments\m7_ablations.py
+.venv\Scripts\python.exe experiments\m5_compare.py
+.venv\Scripts\python.exe experiments\m6_interpret.py
+.venv\Scripts\python.exe experiments\m8_export_web.py
 ```
-(Environment: `.venv` with torch 2.6.0+cu124; recreate with
+Environment: `.venv` (torch 2.6.0+cu124). Recreate with
 `uv venv .venv --python 3.12; uv pip install -p .venv torch --index-url https://download.pytorch.org/whl/cu124; uv pip install -p .venv -r requirements.txt; uv pip install -p .venv -e .`
-and keep caches on D: — set UV_CACHE_DIR=D:\cache\uv.)
+(keep caches on D: — `$env:UV_CACHE_DIR="D:\cache\uv"`).

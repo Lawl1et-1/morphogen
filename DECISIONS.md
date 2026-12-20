@@ -74,3 +74,23 @@ Newest entries at the bottom of each milestone section. Each entry: what, why, a
   Final numbers are on a *different* set of 16 test initial conditions (seed 2,000,000).
 - **Budget per run** (small config): popsize 32, 400 generations = 12,800 rule evaluations,
   ~5 min on the GTX 1660 Ti. Large configs: popsize 64, 1000 generations, 8 inits.
+
+## M6 tooling (written while M3 ran)
+- **Sparse regression method**: plain STLSQ kept large, mutually cancelling terms on the
+  collinear cubic library even on exact Gray-Scott data; forward stepwise selection failed
+  because near steady state reaction and diffusion terms only explain the update together.
+  **Backward elimination** from the full library (closed-form ΔRSS_j = x_j²/(G⁻¹)_jj) recovers
+  the exact Gray-Scott equations (unit test). Used for all sparse equations.
+- **Polynomial libraries under-fit the NCA** (cubic reaction + diffusion reaches R² ≈ 0.6–0.7 on
+  spots rules even with the full library), so "RD-likeness" is tested with a
+  **function-class test** instead: capacity-matched MLPs restricted to g(s), g(s)+D∇²s,
+  g(s,∇²s), rotation-invariant g, and the full input set. Calibrated on Gray-Scott sampled
+  along its transient: RD ≈ 0.97, richer classes ≈ 1.0. (A first GS calibration sampled only the
+  quasi-steady state, where the update is a 1 % residual of cancelling terms; all MLP fits
+  failed there. Sampling transients, as for the NCA, fixed it.)
+- **Causal filter ablations** complement the attribution: zero the W1 rows reading the
+  Sobel (or Laplacian) inputs and re-measure fitness.
+- **Gray-Scott in our regime is not a Turing instability**: for both presets
+  F < 4(F+k)², so (u, v) = (1, 0) is the only homogeneous state and it is linearly stable;
+  patterns need finite-amplitude seeds (self-replication / nucleation). So "Turing" vs
+  "non-Turing" cannot be the yardstick for "is it like the classical model".
