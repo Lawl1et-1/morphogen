@@ -1,25 +1,22 @@
 # PROGRESS
 
-_Last updated: 2026-12-20 13:45. Only M7 ablations still running._
+_Last updated: 2026-12-20 16:10. ALL MILESTONES DONE._
 
 ## Status
 | Milestone | State |
 |-----------|-------|
-| M1 grid + baselines + tests | DONE (metrics regenerated with fitness v2) |
+| M1 grid + baselines + tests | DONE |
 | M2 NCA + fitness | DONE |
 | M3 evolve spots | DONE (0.40 ± 0.04, 5/5) |
-| M4 all targets | DONE: stripes 0.40 ± 0.04 (5/5), labyrinth v2 0.38 ± 0.03 (5/5), flag v2 0.50 ± 0.08 (two bands 4/5, no clean flag). v1 failures in `results/runs/*_v1` |
+| M4 all targets | DONE: stripes 0.40 ± 0.04 (5/5), labyrinth v2 0.38 ± 0.03 (5/5), flag v2 0.50 ± 0.08 (two bands 4/5, no clean flag); v1 failures in `results/runs/*_v1` |
 | M5 comparison + robustness | DONE (`results/m5_compare/`) |
 | M6 rule interpretation | DONE (`results/m6_interpret/`) |
-| M7 ablations | RUNNING (two processes: `logs/ablations.log`, `logs/ablations_b.log`) |
-| M8 README + figures + demo | figures + demo DONE; README + FINAL_SUMMARY drafted, M7 section missing |
+| M7 ablations | DONE (`results/m7_ablations/`, 40 runs) |
+| M8 README + figures + demo + FINAL_SUMMARY | DONE |
 
-## Next exact steps
-1. When both ablation logs end: `python experiments/m7_ablations.py --table` ->
-   `results/m7_ablations/ablations.md/png`; look at the numbers.
-2. Fill the `<!-- M7 -->` section and the M7 summary bullet in README.md; the ablation
-   row in FINAL_SUMMARY.md.
-3. Run pytest, commit, update this file.
+## Possible next steps (not started)
+- `configs/flag_large.yaml` for 1–2 seeds: does a 10× budget give three bands?
+- Backprop baseline; FitzHugh–Nagumo baseline; symbolic distillation (README §9).
 
 ## Known bugs / caveats
 - Stdout of `experiments/evolve.py` is block-buffered when redirected: use `python -u`

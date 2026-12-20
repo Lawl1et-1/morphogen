@@ -166,3 +166,8 @@ Newest entries at the bottom of each milestone section. Each entry: what, why, a
   use idle GPU capacity: the jobs were CPU-bound (GPU ≈ 12 % busy). Each run is seeded, so
   this changes wall time only. Wall times in the ablation table are therefore not
   comparable across rows; the evaluation budget (12,800 rule evaluations) is.
+- M7 morphology is classified automatically (anisotropy > 0.5 → stripes, Euler density > 0.5
+  → spots) on 8 test initial conditions, `results/m7_ablations/morphology.json`, so "seeds
+  that make spots" in the README is a measurement, not a visual judgement.
+- OpenAI-ES seeds 3 and 4 were run by a third helper process (same `cfg_for` config and
+  `run_one` call as the main script) to finish sooner; identical results to a serial run.

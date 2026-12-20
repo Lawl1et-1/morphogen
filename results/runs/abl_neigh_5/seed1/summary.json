@@ -1,0 +1,25 @@
+{
+  "name": "abl_neigh_5",
+  "seed": 1,
+  "algo": "cmaes",
+  "n_params": 656,
+  "selection_fitness": 0.4645989239215851,
+  "selected_at_gen": 349,
+  "test_fitness_mean": 0.4655843675136566,
+  "test_fitness_std": 0.015331566333770752,
+  "test_terms": {
+    "spec": 0.623518705368042,
+    "bimodality": 0.9845864772796631,
+    "contrast_gate": 1.0,
+    "iso": 0.9116768836975098,
+    "topo": 0.977704644203186,
+    "fill": 1.0,
+    "shape": 0.9659184217453003,
+    "stability": 0.7953423261642456,
+    "alive": 0.8575000762939453,
+    "score_T": 0.6085043549537659,
+    "score_T2": 0.6293659210205078
+  },
+  "wall_time_s": 796.0068047046661,
+  "evaluations": 12800
+}

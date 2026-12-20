@@ -27,8 +27,16 @@ from initial noise it never saw during evolution.*
   thresholds. It forms where two fronts meet, so after damage it re-forms in a different
   place. Two earlier fitness versions were exploited (salt-and-pepper noise, then a
   uniform tissue); both failures are documented.
-- **Interpretation (M6):** _filled in below_.
-- **Ablations (M7):** _filled in below_.
+- **Interpretation (M6):** every rule is driven by the Laplacian (removing it destroys every
+  pattern). None is reaction–diffusion in the strict sense: linear diffusion plus reaction
+  explains 41–70 % of the update, vs 96 %+ for Gray-Scott. None is a Turing instability:
+  the uniform state is unstable at all scales and the random update mask breaks the
+  symmetry. Seeds share this family of mechanism but differ in the details, for example
+  whether gradients are causally needed.
+- **Ablations (M7):** stochastic updates matter most. With synchronous updates 0/5 seeds
+  make spots; all get stuck on stripes. Wide populations beat long runs at a fixed budget
+  (pop 64 × 200: 0.41 ± 0.02; pop 16 × 800: 0.29 ± 0.06). OpenAI-ES ≈ CMA-ES > GA.
+  16 channels add nothing over 8.
 
 Everything reported, including failed versions, is in `results/`. Design decisions and
 every failure are logged in [DECISIONS.md](DECISIONS.md).
@@ -290,7 +298,46 @@ They differ in these:
 - **Flag:** different seeds pick different colour pairs and boundary positions.
 
 
-<!-- M7 -->
+## 4. Ablations (M7, spots target, 5 seeds each, same budget of 12,800 rule evaluations)
+
+![ablations](results/m7_ablations/ablations.png)
+
+| change from the default | test fitness | per seed | seeds that make spots |
+|---|---|---|---|
+| **default** (C = 8, 3×3, fire rate 0.5, CMA-ES, pop 32 × 400) | 0.40 ± 0.04 | 0.41, 0.38, 0.45, 0.40, 0.34 | 5/5 |
+| C = 4 channels | 0.32 ± 0.07 | 0.26, 0.35, 0.26, 0.43, 0.28 | 3/5 (2 make stripes) |
+| C = 16 channels (2,464 params) | 0.39 ± 0.04 | 0.35, 0.41, 0.45, 0.40, 0.36 | 5/5 |
+| 5×5 perception | 0.33 ± 0.12 | 0.24, 0.47, 0.25, 0.22, 0.48 | 2/5 (3 make stripes) |
+| synchronous updates (fire rate 1) | 0.27 ± 0.02 | 0.23, 0.28, 0.29, 0.27, 0.28 | **0/5** (all make stripes) |
+| OpenAI-ES (σ 0.05, Adam lr 0.03) | 0.42 ± 0.09 | 0.50, 0.31, 0.48, 0.49, 0.31 | 5/5 |
+| GA (truncation + elitism) | 0.34 ± 0.02 | 0.33, 0.34, 0.37, 0.35, 0.33 | 5/5 |
+| pop 16 × 800 generations | 0.29 ± 0.06 | 0.36, 0.31, 0.22, 0.35, 0.21 | 5/5 |
+| pop 64 × 200 generations | 0.41 ± 0.02 | 0.38, 0.42, 0.41, 0.39, 0.44 | 5/5 |
+
+"Makes spots" is measured, not judged by eye: anisotropy < 0.5 and Euler density > 0.5 on
+8 test initial conditions (`results/m7_ablations/morphology.json`). With 5 seeds a
+difference of about 0.05 in the mean is within noise. Only the effects below are large
+compared with the seed-to-seed spread.
+
+- **Stochastic updates matter most.** With synchronous updates every seed got stuck on
+  oriented stripes, which the spots fitness scores at about 0.25. This fits M6, where the
+  random update mask was the symmetry breaker: evolved rules form patterns even from an
+  exactly uniform start. Without the mask, stripes along a lattice direction are the
+  easy solution.
+- **A failure mode, not a capacity limit.** The stripes trap shows up whenever the
+  search is harder: 2/5 seeds with 4 channels and 3/5 with 5×5 perception. The two 5×5
+  seeds that escaped are the best spot rules of the whole study (0.47, 0.48), so the
+  larger neighbourhood helps when it does not hurt. 16 channels change nothing, so the
+  default 8 channels are not the bottleneck at this budget.
+- **Optimiser.** At equal budget OpenAI-ES (tuned σ) has the best mean, but it splits into
+  very good (≈0.49) and mediocre (≈0.31) seeds. CMA-ES is between them and more
+  reliable. The GA is consistent but lower. A one-seed step-size sweep preceded this
+  (DECISIONS.md), so the ranking OES ≈ CMA-ES > GA is tentative.
+- **Population size.** At a fixed budget, wider populations with fewer generations work
+  better (pop 64 × 200: 0.41 ± 0.02, the lowest spread) than narrow ones with more
+  generations (pop 16 × 800: 0.29 ± 0.06). The landscape rewards exploration more than
+  long refinement.
+
 
 ## 6. Limitations
 

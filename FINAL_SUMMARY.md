@@ -41,7 +41,7 @@
 | Robustness | erased windows regrow like GS (median t80 = 0.25 T); patterns survive σ = 1 noise and work on 256² grids never seen in training |
 | Mechanism | Laplacian-driven but not linear RD (RD R² 0.41–0.70 vs 0.96+ for GS); not a Turing instability (uniform state unstable at all scales); stochastic updates alone break symmetry |
 | Seeds | same family (Laplacian, unstable uniform state, 2–5 effective channels), different implementations (gradient use differs causally between seeds) |
-| Ablations | _see README §4_ |
+| Ablations | synchronous updates: 0/5 spot seeds (stuck on stripes); 4 channels 3/5, 5×5 perception 2/5; pop 64×200 best and most stable (0.41 ± 0.02), pop 16×800 worst (0.29); OpenAI-ES 0.42 ± 0.09 ≈ CMA-ES 0.40 ± 0.04 > GA 0.34 ± 0.02; 16 channels = 8 |
 
 ## Honest limitations
 
