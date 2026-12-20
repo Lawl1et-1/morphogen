@@ -1,5 +1,8 @@
 # MORPHOGEN: searching for local pattern-forming rules by neuroevolution
 
+**Live demo:** [lawl1et-1.github.io/morphogen](https://lawl1et-1.github.io/morphogen/)
+(runs the evolved rules in the browser, English / French).
+
 ![Classical models vs evolved rules](results/figures/hero.png)
 
 *Left column: hand-written classical models (Gray-Scott reaction–diffusion, Wolpert's
@@ -449,8 +452,9 @@ $env:PYTHONUTF8=1
 - **Determinism:** every run is seeded (`evo.seed`, initial conditions from fixed
   generators), so a rerun on the same machine reproduces the numbers.
 
-**Interactive demo.** Open [demo/index.html](demo/index.html) in a browser (no server
-needed). It runs the evolved rules and Gray-Scott side by side in JavaScript. You can paint
+**Interactive demo.** Live at [lawl1et-1.github.io/morphogen](https://lawl1et-1.github.io/morphogen/),
+or open [demo/index.html](demo/index.html) locally in a browser (no server needed; GitHub Pages
+serves it through `.github/workflows/pages.yml`). It runs the evolved rules and Gray-Scott side by side in JavaScript. You can paint
 damage with the mouse and change noise, fire rate and speed. Below the canvases the page gives a short method summary and the key
 results table. EN | FR and Light | Dark toggles sit in the top-right corner (defaults: English,
 light); a choice the visitor makes is remembered in the browser's localStorage.
