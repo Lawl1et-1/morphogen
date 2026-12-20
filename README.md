@@ -1,7 +1,10 @@
 # MORPHOGEN: searching for local pattern-forming rules by neuroevolution
 
-**Live demo:** [lawl1et-1.github.io/morphogen](https://lawl1et-1.github.io/morphogen/)
-(runs the evolved rules in the browser, English / French).
+<a href="https://lawl1et-1.github.io/morphogen/"><img src="results/figures/demo_preview.gif" width="560" alt="The interactive demo: evolved rules (left) and Gray-Scott (right) growing spots, stripes and labyrinths from noise"></a>
+
+**[Live interactive demo](https://lawl1et-1.github.io/morphogen/)** (runs the evolved rules in the browser next to
+Gray-Scott; paint damage with the mouse; English / French). GitHub cannot run it inside this page, so it is served by
+GitHub Pages.
 
 ![Classical models vs evolved rules](results/figures/hero.png)
 
@@ -119,9 +122,18 @@ persistence term (the pattern must not keep changing) and by an alive term (no b
 Fitness values are not comparable across targets (different terms). Training curves:
 ![fitness curves](results/figures/fitness_curves.png)
 
-Emergence from noise (NCA left, classical model right): [spots](results/m5_compare/emergence_spots.gif),
-[stripes](results/m5_compare/emergence_stripes.gif), [labyrinth](results/m5_compare/emergence_labyrinth.gif),
-[flag](results/m5_compare/emergence_flag.gif).
+Emergence from noise (NCA left, classical model right):
+
+<table>
+<tr>
+<td align="center"><img src="results/m5_compare/emergence_spots.gif" width="400" alt="Spots emerging from noise"><br>spots</td>
+<td align="center"><img src="results/m5_compare/emergence_stripes.gif" width="400" alt="Stripes emerging from noise"><br>stripes</td>
+</tr>
+<tr>
+<td align="center"><img src="results/m5_compare/emergence_labyrinth.gif" width="400" alt="Labyrinth emerging from noise"><br>labyrinth</td>
+<td align="center"><img src="results/m5_compare/emergence_flag.gif" width="400" alt="French flag forming from noise"><br>flag</td>
+</tr>
+</table>
 
 **Failures and what fixed them** (full log in [DECISIONS.md](DECISIONS.md)):
 
@@ -189,8 +201,11 @@ What the comparison shows:
   decay length is fixed, so on a twice-wider tissue the bands do not rescale (0.63).
   The evolved flags lose less on the wider tissue relative to their own score (0.64 →
   0.51). They fail the damage test: 4/5 seeds never get back to 80 % of their pre-damage
-  layout. In the [regeneration GIF](results/m5_compare/regeneration_flag.gif) the boundary
-  re-forms ≈20 % of the width away from where it was and stays there.
+  layout. In the regeneration GIF below the boundary re-forms ≈20 % of the width away from
+  where it was and stays there.
+
+  <img src="results/m5_compare/regeneration_flag.gif" width="400" alt="French flag regrowing after damage">
+
   Positional information that depends on history is the clearest sign that the evolved
   flag mechanism is not gradient + threshold. Both edges matter: the source edge and the
   zero-padded far edge each launch a front, and the boundary forms where the fronts meet.
@@ -453,8 +468,9 @@ $env:PYTHONUTF8=1
   generators), so a rerun on the same machine reproduces the numbers.
 
 **Interactive demo.** Live at [lawl1et-1.github.io/morphogen](https://lawl1et-1.github.io/morphogen/),
-or open [demo/index.html](demo/index.html) locally in a browser (no server needed; GitHub Pages
-serves it through `.github/workflows/pages.yml`). It runs the evolved rules and Gray-Scott side by side in JavaScript. You can paint
+or download [demo/index.html](demo/index.html) and open it locally in a browser (no server needed). GitHub shows
+that file as source code and never runs its JavaScript; GitHub Pages serves it through
+`.github/workflows/pages.yml`. It runs the evolved rules and Gray-Scott side by side in JavaScript. You can paint
 damage with the mouse and change noise, fire rate and speed. Below the canvases the page gives a short method summary and the key
 results table. EN | FR and Light | Dark toggles sit in the top-right corner (defaults: English,
 light); a choice the visitor makes is remembered in the browser's localStorage.
