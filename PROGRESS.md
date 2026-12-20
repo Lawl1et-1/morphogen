@@ -40,3 +40,13 @@ foreach ($t in "spots","stripes","labyrinth","flag") { .venv\Scripts\python.exe 
 Environment: `.venv` (torch 2.6.0+cu124). Recreate with
 `uv venv .venv --python 3.12; uv pip install -p .venv torch --index-url https://download.pytorch.org/whl/cu124; uv pip install -p .venv -r requirements.txt; uv pip install -p .venv -e .`
 (set `UV_CACHE_DIR` to put the uv cache on a drive with space).
+
+## Pre-publication pass (2026-12-20)
+
+- Results shrunk from 64.5 MB to 19.5 MB tracked (compact history.json, 32-colour GIFs,
+  per-run emergence GIFs and reseed GIFs ignored; the scripts that write them are unchanged).
+- Local absolute paths removed from PROGRESS.md (older commits still contain them).
+- README: key findings, plain limitations, measured quick start; MIT LICENSE.
+- Demo: method and key-results sections, EN | FR and Light | Dark toggles (English + light by default).
+- Fresh-venv install from requirements.txt and a clean clone checked; one Gray-Scott test made
+  device-independent (DECISIONS.md); 38 tests pass on CPU-only and CUDA installs.
