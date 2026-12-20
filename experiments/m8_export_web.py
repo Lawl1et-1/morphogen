@@ -145,7 +145,7 @@ TEMPLATE = r"""<!DOCTYPE html>
   .tabs button[aria-pressed=true] { background:var(--ink); color:var(--bg); border-color:var(--ink); }
   .panels { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
   figure { margin:0; }
-  canvas { width:100%; image-rendering:pixelated; background:#000; border-radius:4px;
+  canvas { width:100%; image-rendering:pixelated; background:#000; border-radius:4px; touch-action:none;
            cursor:crosshair; display:block; }
   figcaption { font-size:13px; color:var(--muted); margin-top:6px; }
   figcaption b { color:var(--ink); font-weight:600; }
@@ -396,6 +396,14 @@ function applyTheme(){ document.documentElement.dataset.theme=theme;
   document.querySelectorAll('[data-theme-choice]').forEach(b=>b.setAttribute('aria-pressed', b.dataset.themeChoice===theme)); }
 document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{ lang=b.dataset.lang; store(LANG_KEY, lang); applyLang(); });
 document.querySelectorAll('[data-theme-choice]').forEach(b=>b.onclick=()=>{ theme=b.dataset.themeChoice; store(THEME_KEY, theme); applyTheme(); });
+// brush: click or drag on either canvas erases tissue (pointer events: mouse, pen and touch)
+function brush(canvas, model, e){ const r=canvas.getBoundingClientRect();
+  const x=(e.clientX-r.left)/r.width*canvas.width, y=(e.clientY-r.top)/r.height*canvas.height;
+  model.erase(x,y,+$('brush').value * canvas.width/96); }
+for(const [c,get] of [[cA,()=>A],[cB,()=>B]]){ let down=false;
+  c.addEventListener('pointerdown',e=>{ down=true; c.setPointerCapture(e.pointerId); e.preventDefault(); brush(c,get(),e); });
+  c.addEventListener('pointermove',e=>{ if(down) brush(c,get(),e); });
+  const up=()=>{ down=false; }; c.addEventListener('pointerup',up); c.addEventListener('pointercancel',up); }
 $('play').onclick=()=>{ running=!running; $('play').textContent=running?T().pause:T().play; };
 $('reset').onclick=()=>{ A.reset(); B.reset(); };
 $('cut').onclick=()=>{ const r=RULES[target];
