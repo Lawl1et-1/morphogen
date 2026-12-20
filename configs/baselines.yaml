@@ -1,0 +1,15 @@
+# M1: classical baselines
+seed: 0
+device: auto
+wavelength: 11.5          # target wavelength (px) shared with the NCA targets
+gray_scott:
+  sizes: [64, 128]
+  steps: {64: 6000, 128: 10000}
+  n: 8                    # grids per preset (different random seeds)
+  gif_size: 96
+  gif_steps: 8000
+  gif_every: 200
+wolpert:
+  width: 64
+  height: 32
+  steps: 6000
