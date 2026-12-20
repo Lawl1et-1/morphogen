@@ -414,8 +414,8 @@ This was checked from a fresh clone in a new virtual environment (CPU-only torch
 install downloads about 4 minutes' worth of packages, the 38 tests take about 20 s, and the last
 command runs 20 CMA-ES generations of the spots task in about 5 minutes (≈16 s per generation on
 a laptop CPU), writing `results/runs/quickstart/seed0/final.png`. It is a smoke test, not a
-reproduction: in that check the test fitness was 0.07 after 20 generations (0.08 after 30), far
-from a spot pattern; the reported runs use 400 generations and reach 0.40 ± 0.04. On Linux or macOS,
+reproduction: in a 30-generation check the best rule was found at generation 19, with test
+fitness 0.08, far from a spot pattern; the reported runs use 400 generations and reach 0.40 ± 0.04. On Linux or macOS,
 use `.venv/bin/` instead of `.venv\Scripts\` and `export PYTHONUTF8=1`.
 
 ### Full pipeline
