@@ -1,0 +1,25 @@
+{
+  "name": "spots",
+  "seed": 3,
+  "algo": "cmaes",
+  "n_params": 656,
+  "selection_fitness": 0.41457119584083557,
+  "selected_at_gen": 339,
+  "test_fitness_mean": 0.4024202823638916,
+  "test_fitness_std": 0.014466394670307636,
+  "test_terms": {
+    "spec": 0.5063620805740356,
+    "bimodality": 0.9942574501037598,
+    "contrast_gate": 1.0,
+    "iso": 0.9084804654121399,
+    "topo": 0.9311743974685669,
+    "fill": 1.0,
+    "shape": 0.9484413862228394,
+    "stability": 0.887295126914978,
+    "alive": 0.871856689453125,
+    "score_T": 0.4880835711956024,
+    "score_T2": 0.5020124316215515
+  },
+  "wall_time_s": 383.8589086532593,
+  "evaluations": 12800
+}
