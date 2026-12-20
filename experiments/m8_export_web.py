@@ -63,13 +63,23 @@ def export():
 
 
 TEMPLATE = r"""<!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MORPHOGEN: evolved pattern rules vs reaction-diffusion</title>
 <style>
-  :root { --bg:#f6f4ef; --ink:#1d1b18; --muted:#6b665d; --line:#d9d4c9; --accent:#9c3d1c; }
+  :root, [data-theme=light] { --bg:#f6f4ef; --ink:#1d1b18; --muted:#6b665d; --line:#d9d4c9;
+          --accent:#9c3d1c; --panel:#ffffff; color-scheme:light; }
+  [data-theme=dark] { --bg:#15140f; --ink:#ece8df; --muted:#a8a296; --line:#3a362f;
+          --accent:#e0794d; --panel:#211f1a; color-scheme:dark; }
+  .toolbar { position:fixed; top:12px; right:14px; display:flex; gap:6px; z-index:10; }
+  .toolbar button { font:13px/1 system-ui,sans-serif; padding:7px 11px; border-radius:6px;
+                    border:1px solid var(--line); background:var(--panel); color:var(--ink);
+                    cursor:pointer; }
+  .toolbar button:hover { border-color:var(--ink); }
+  .toolbar button:focus-visible, .tabs button:focus-visible, .row button:focus-visible {
+                    outline:2px solid var(--accent); outline-offset:2px; }
   * { box-sizing:border-box; }
   body { margin:0; background:var(--bg); color:var(--ink);
          font:15px/1.5 "Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif; }
@@ -77,7 +87,7 @@ TEMPLATE = r"""<!DOCTYPE html>
   h1 { font-size:28px; margin:0 0 4px; letter-spacing:.01em; }
   .lede { color:var(--muted); margin:0 0 24px; max-width:720px; }
   .tabs { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:16px; }
-  .tabs button { font:inherit; border:1px solid var(--line); background:#fff; color:var(--ink);
+  .tabs button { font:inherit; border:1px solid var(--line); background:var(--panel); color:var(--ink);
                  padding:6px 14px; border-radius:999px; cursor:pointer; }
   .tabs button[aria-pressed=true] { background:var(--ink); color:var(--bg); border-color:var(--ink); }
   .panels { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
@@ -94,45 +104,75 @@ TEMPLATE = r"""<!DOCTYPE html>
   input[type=range] { accent-color:var(--accent); width:100%; }
   .row { display:flex; gap:8px; flex-wrap:wrap; }
   .row button { font:inherit; font-size:14px; padding:6px 12px; border:1px solid var(--ink);
-                background:transparent; border-radius:4px; cursor:pointer; }
+                background:transparent; color:var(--ink); border-radius:4px; cursor:pointer; }
   .row button:hover { background:var(--ink); color:var(--bg); }
   .note { font-size:13px; color:var(--muted); max-width:760px; }
   @media (max-width:700px) { .panels { grid-template-columns:1fr; } }
 </style>
 </head>
 <body>
+<div class="toolbar">
+  <button id="langBtn" type="button"></button>
+  <button id="themeBtn" type="button"></button>
+</div>
 <main>
   <h1>MORPHOGEN</h1>
-  <p class="lede">Left: a local update rule <em>discovered</em> by neuroevolution (CMA-ES) from
-  pattern statistics alone. Right: the classical model (Gray-Scott reaction-diffusion, or
-  Wolpert's positional gradient for the flag). Click or drag on either canvas to erase tissue and
-  watch it regrow.</p>
+  <p class="lede" data-i18n="lede"></p>
   <div class="tabs" id="tabs"></div>
   <div class="panels">
     <figure><canvas id="nca"></canvas><figcaption id="capN"></figcaption></figure>
     <figure><canvas id="ref"></canvas><figcaption id="capR"></figcaption></figure>
   </div>
   <div class="controls">
-    <label>Speed (steps per frame) <span class="v" id="spV"></span>
+    <label><span data-i18n="speed"></span> <span class="v" id="spV"></span>
       <input type="range" id="speed" min="1" max="8" value="2"></label>
-    <label>Noise added every step <span class="v" id="nzV"></span>
+    <label><span data-i18n="noise"></span> <span class="v" id="nzV"></span>
       <input type="range" id="noise" min="0" max="100" value="0"></label>
-    <label>Brush radius (damage) <span class="v" id="brV"></span>
+    <label><span data-i18n="brush"></span> <span class="v" id="brV"></span>
       <input type="range" id="brush" min="2" max="30" value="10"></label>
-    <label>NCA fire rate (fraction of cells updated per step) <span class="v" id="frV"></span>
+    <label><span data-i18n="fire"></span> <span class="v" id="frV"></span>
       <input type="range" id="fire" min="10" max="100" value="50"></label>
     <div class="row" style="align-self:end">
-      <button id="play">Pause</button><button id="reset">New random start</button>
-      <button id="cut">Erase centre</button>
+      <button id="play"></button><button id="reset" data-i18n="reset"></button>
+      <button id="cut" data-i18n="cut"></button>
     </div>
   </div>
-  <p class="note">The NCA runs exactly the evolved parameters (8 channels, 3×3 perception
-  through identity / Sobel / Laplacian filters, a 16-unit MLP, stochastic updates). The classical
-  model runs many explicit Euler steps per NCA step so both form patterns in a similar
-  time. Noise is scaled to each model's state range. Numbers and methods: see the README.</p>
+  <p class="note" data-i18n="note"></p>
 </main>
 <script>
 /*DATA*/
+// ---------------------------------------------------------------- language + theme
+const I18N = {
+  en: { title: "MORPHOGEN: evolved pattern rules vs reaction-diffusion",
+    lede: "Left: a local update rule <em>discovered</em> by neuroevolution (CMA-ES) from pattern statistics alone. Right: the classical model (Gray-Scott reaction-diffusion, or Wolpert's positional gradient for the flag). Click or drag on either canvas to erase tissue and watch it regrow.",
+    speed: "Speed (steps per frame)", noise: "Noise added every step", brush: "Brush radius (damage)",
+    fire: "NCA fire rate (fraction of cells updated per step)",
+    play: "Play", pause: "Pause", reset: "New random start", cut: "Erase centre",
+    note: "The NCA runs exactly the evolved parameters (8 channels, 3×3 perception through identity / Sobel / Laplacian filters, a 16-unit MLP, stochastic updates). The classical model runs many explicit Euler steps per NCA step so both form patterns in a similar time. Noise is scaled to each model's state range. Numbers and methods: see the README.",
+    targets: { spots: "spots", stripes: "stripes", labyrinth: "labyrinth", flag: "flag" },
+    evolved: "Evolved NCA", seed: "seed", params: "parameters", fitness: "test fitness",
+    wolpert: "Wolpert gradient + 2 thresholds", aniso: "anisotropic diffusion",
+    langBtn: "FR", langLabel: "Passer en français", themeDark: "Dark", themeLight: "Light",
+    themeLabel: t => t === "dark" ? "Switch to light theme" : "Switch to dark theme" },
+  fr: { title: "MORPHOGEN : règles de motifs évoluées vs réaction-diffusion",
+    lede: "À gauche : une règle de mise à jour locale <em>découverte</em> par neuroévolution (CMA-ES) à partir des seules statistiques du motif. À droite : le modèle classique (réaction-diffusion de Gray-Scott, ou gradient positionnel de Wolpert pour le drapeau). Cliquez ou faites glisser sur l'un des deux canevas pour effacer du tissu et le regarder repousser.",
+    speed: "Vitesse (pas par image)", noise: "Bruit ajouté à chaque pas", brush: "Rayon du pinceau (dégâts)",
+    fire: "Taux de mise à jour de l'ACN (fraction des cellules mises à jour par pas)",
+    play: "Lecture", pause: "Pause", reset: "Nouveau départ aléatoire", cut: "Effacer le centre",
+    note: "L'ACN (automate cellulaire neuronal) exécute exactement les paramètres évolués : 8 canaux, perception 3×3 par filtres identité / Sobel / laplacien, un MLP de 16 unités, mises à jour stochastiques. Le modèle classique exécute plusieurs pas d'Euler explicites par pas de l'ACN, pour que les deux forment leur motif en un temps comparable. Le bruit est adapté à l'échelle de chaque modèle. Chiffres et méthodes : voir le README.",
+    targets: { spots: "taches", stripes: "rayures", labyrinth: "labyrinthe", flag: "drapeau" },
+    evolved: "ACN évolué", seed: "graine", params: "paramètres", fitness: "fitness de test",
+    wolpert: "Gradient de Wolpert + 2 seuils", aniso: "diffusion anisotrope",
+    langBtn: "EN", langLabel: "Switch to English", themeDark: "Sombre", themeLight: "Clair",
+    themeLabel: t => t === "dark" ? "Passer au thème clair" : "Passer au thème sombre" },
+};
+function stored(key, allowed, fallback){
+  try { const v = localStorage.getItem(key); return allowed.includes(v) ? v : fallback; }
+  catch (e) { return fallback; } }
+function store(key, v){ try { localStorage.setItem(key, v); } catch (e) {} }
+let lang = stored("morphogen.lang", ["en", "fr"], "en");
+let theme = stored("morphogen.theme", ["dark", "light"], "dark");
+const T = () => I18N[lang];
 const LAP = [0.25,0.5,0.25, 0.5,-3,0.5, 0.25,0.5,0.25];
 const SX = [-1,0,1,-2,0,2,-1,0,1].map(v=>v/8), SY = [-1,-2,-1,0,0,0,1,2,1].map(v=>v/8);
 let target = Object.keys(RULES)[0], running = true;
@@ -225,12 +265,26 @@ function setup(t){ target=t; const r=RULES[t];
   A=new NCA(r); B = t==='flag' ? new Wolpert(WOLPERT, r.H, r.W) : new GrayScott(GS[t], r.H, r.W);
   for(const c of [cA,cB]){ c.width=r.W; c.height=r.H; }
   imgA=xA.createImageData(r.W,r.H); imgB=xB.createImageData(r.W,r.H);
-  $('capN').innerHTML=`<b>Evolved NCA</b> (${t}, seed ${r.seed}, 656 parameters, test fitness ${r.fitness.toFixed(2)})`;
-  $('capR').innerHTML= t==='flag' ? '<b>Wolpert gradient + 2 thresholds</b> (4 parameters)'
-    : `<b>Gray-Scott</b> F=${GS[t].F}, k=${GS[t].k}${GS[t].ax_u!==1?', anisotropic diffusion':''} (${GS[t].ax_u!==1?5:4} parameters)`;
+  captions();
   document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed', b.dataset.t===t)); }
-for(const t of Object.keys(RULES)){ const b=document.createElement('button'); b.textContent=t; b.dataset.t=t;
+function fx(v){ return lang==='fr' ? String(v).replace('.', ',') : String(v); }
+function captions(){ const t=target, r=RULES[t], L=T();
+  $('capN').innerHTML=`<b>${L.evolved}</b> (${L.targets[t]}, ${L.seed} ${r.seed}, 656 ${L.params}, ${L.fitness} ${fx(r.fitness.toFixed(2))})`;
+  $('capR').innerHTML= t==='flag' ? `<b>${L.wolpert}</b> (4 ${L.params})`
+    : `<b>Gray-Scott</b> F=${fx(GS[t].F)}, k=${fx(GS[t].k)}${GS[t].ax_u!==1?', '+L.aniso:''} (${GS[t].ax_u!==1?5:4} ${L.params})`; }
+for(const t of Object.keys(RULES)){ const b=document.createElement('button'); b.dataset.t=t;
   b.onclick=()=>setup(t); $('tabs').appendChild(b); }
+function applyLang(){ const L=T(); document.documentElement.lang=lang; document.title=L.title;
+  document.querySelectorAll('[data-i18n]').forEach(el=>{ el.innerHTML=L[el.dataset.i18n]; });
+  document.querySelectorAll('#tabs button').forEach(b=>{ b.textContent=L.targets[b.dataset.t]||b.dataset.t; });
+  $('play').textContent = running ? L.pause : L.play;
+  $('langBtn').textContent=L.langBtn; $('langBtn').setAttribute('aria-label', L.langLabel); $('langBtn').title=L.langLabel;
+  applyTheme(); if(A) captions(); labels(); }
+function applyTheme(){ const L=T(); document.documentElement.dataset.theme=theme;
+  $('themeBtn').textContent = theme==='dark' ? L.themeLight : L.themeDark;
+  $('themeBtn').setAttribute('aria-label', L.themeLabel(theme)); $('themeBtn').title=L.themeLabel(theme); }
+$('langBtn').onclick=()=>{ lang = lang==='en' ? 'fr' : 'en'; store('morphogen.lang', lang); applyLang(); };
+$('themeBtn').onclick=()=>{ theme = theme==='dark' ? 'light' : 'dark'; store('morphogen.theme', theme); applyTheme(); };
 function brush(canvas, model, e){ const r=canvas.getBoundingClientRect();
   const x=(e.clientX-r.left)/r.width*canvas.width, y=(e.clientY-r.top)/r.height*canvas.height;
   model.erase(x,y,+$('brush').value * canvas.width/96); }
@@ -238,19 +292,19 @@ for(const [c,get] of [[cA,()=>A],[cB,()=>B]]){ let down=false;
   c.addEventListener('pointerdown',e=>{down=true; brush(c,get(),e);});
   c.addEventListener('pointermove',e=>{ if(down) brush(c,get(),e); });
   window.addEventListener('pointerup',()=>down=false); }
-$('play').onclick=()=>{ running=!running; $('play').textContent=running?'Pause':'Play'; };
+$('play').onclick=()=>{ running=!running; $('play').textContent=running?T().pause:T().play; };
 $('reset').onclick=()=>{ A.reset(); B.reset(); };
 $('cut').onclick=()=>{ const r=RULES[target];
   if(target==='flag'){ for(const m of [A,B]) for(let x=r.W/3;x<2*r.W/3;x+=2) for(let y=0;y<r.H;y+=2) m.erase(x,y,2); }
   else { A.erase(r.W/2,r.H/2,r.W/4); B.erase(r.W/2,r.H/2,r.W/4); } };
-function labels(){ $('spV').textContent=$('speed').value; $('nzV').textContent=($('noise').value/1000).toFixed(3);
-  $('brV').textContent=$('brush').value; $('frV').textContent=($('fire').value/100).toFixed(2); }
+function labels(){ $('spV').textContent=$('speed').value; $('nzV').textContent=fx(($('noise').value/1000).toFixed(3));
+  $('brV').textContent=$('brush').value; $('frV').textContent=fx(($('fire').value/100).toFixed(2)); }
 document.querySelectorAll('input').forEach(i=>i.oninput=labels); labels();
 function frame(){ if(running){ const n=+$('speed').value, nz=$('noise').value/1000, fr=$('fire').value/100;
     for(let i=0;i<n;i++){ A.step(fr, nz); B.step(REF_STEPS, nz); } }
   A.draw(imgA); xA.putImageData(imgA,0,0); B.draw(imgB); xB.putImageData(imgB,0,0);
   requestAnimationFrame(frame); }
-setup(target); frame();
+applyLang(); setup(target); frame();
 </script>
 </body>
 </html>
