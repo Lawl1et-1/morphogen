@@ -397,7 +397,7 @@ compared with the seed-to-seed spread.
 
 ## 7. Reproduce
 
-### Quick start (≈5 min, CPU only)
+### Quick start (smoke test, ≈5 min of compute on CPU)
 
 ```powershell
 git clone https://github.com/Lawl1et-1/morphogen.git
@@ -407,12 +407,15 @@ python -m venv .venv
 .venv\Scripts\pip install -e .
 $env:PYTHONUTF8=1
 .venv\Scripts\python -m pytest -q
-.venv\Scripts\python -u experiments\evolve.py --config configs\spots.yaml --seeds 0 --name quickstart --set evo.generations=QS_GENS
+.venv\Scripts\python -u experiments\evolve.py --config configs\spots.yaml --seeds 0 --name quickstart --set evo.generations=20
 ```
 
-The last command evolves a spots rule for QS_GENS generations and writes
-`results/runs/quickstart/seed0/final.png`. Expect a test fitness of roughly QS_FIT. That
-is the start of spot formation; the full 400 generations reach ≈0.40. On Linux or macOS,
+This was checked from a fresh clone in a new virtual environment (CPU-only torch from PyPI): the
+install downloads about 4 minutes' worth of packages, the 38 tests take about 20 s, and the last
+command runs 20 CMA-ES generations of the spots task in about 5 minutes (≈16 s per generation on
+a laptop CPU), writing `results/runs/quickstart/seed0/final.png`. It is a smoke test, not a
+reproduction: in that check the test fitness was 0.07 after 20 generations (0.08 after 30), far
+from a spot pattern; the reported runs use 400 generations and reach 0.40 ± 0.04. On Linux or macOS,
 use `.venv/bin/` instead of `.venv\Scripts\` and `export PYTHONUTF8=1`.
 
 ### Full pipeline
