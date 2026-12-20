@@ -81,7 +81,7 @@ def run_one(cfg: dict, seed: int, root: Path | None = None, force: bool = False,
     wall = time.time() - t0
     theta = best["theta"]
     np.savez(out / "best.npz", theta=theta)
-    save_json(hist, out / "history.json")
+    save_json(hist, out / "history.json", compact=True, digits=5)
 
     ev = cfg["eval"]
     test = evaluate_rule(task, theta, ev["test_seed"], ev["n_test_inits"])

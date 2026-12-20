@@ -46,11 +46,20 @@ def hstack_frames(frames: list[np.ndarray], gap: int = 4) -> np.ndarray:
     return np.concatenate(parts, 1)
 
 
-def save_gif(frames: list[np.ndarray], path, fps: int = 12, hold_last: int = 8) -> None:
+def save_gif(frames: list[np.ndarray], path, fps: int = 12, hold_last: int = 8,
+             ncolors: int = 32) -> None:
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    frames = list(frames) + [frames[-1]] * hold_last
-    imageio.mimsave(path, frames, duration=1000 / fps, loop=0)
+    frames = [np.asarray(f, dtype=np.uint8) for f in frames] + [np.asarray(frames[-1], dtype=np.uint8)] * hold_last
+    # one shared 32-colour palette + frame-difference optimisation: ~4x smaller files than
+    # imageio's default per-frame 256-colour palettes, visually identical for these maps
+    from PIL import Image
+    step = max(1, len(frames) // 8)
+    sample = np.concatenate([f[::4, ::4] for f in frames[::step]], 0)
+    pal = Image.fromarray(sample).quantize(colors=ncolors, method=Image.Quantize.MEDIANCUT)
+    ims = [Image.fromarray(f).quantize(palette=pal, dither=Image.Dither.NONE) for f in frames]
+    ims[0].save(path, save_all=True, append_images=ims[1:], duration=int(1000 / fps), loop=0,
+                optimize=True)
 
 
 def montage(images, titles=None, ncols: int = 4, cmap: str = CMAP, path=None,

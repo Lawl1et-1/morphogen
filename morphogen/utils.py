@@ -85,11 +85,26 @@ def _default(o):
     raise TypeError(type(o))
 
 
-def save_json(obj, path: str | Path) -> None:
+def _round(obj, digits: int):
+    if isinstance(obj, float):
+        return round(obj, digits)
+    if isinstance(obj, dict):
+        return {k: _round(v, digits) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return [_round(v, digits) for v in obj]
+    return obj
+
+
+def save_json(obj, path: str | Path, compact: bool = False, digits: int | None = None) -> None:
+    """Write JSON (UTF-8). compact=True: no indentation (for long per-generation logs);
+    digits: round floats to this many decimals."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    with open(path, "w") as f:
-        json.dump(obj, f, indent=2, default=_default)
+    obj = json.loads(json.dumps(obj, default=_default))
+    if digits is not None:
+        obj = _round(obj, digits)
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(obj, f, indent=None if compact else 2, separators=(",", ":") if compact else None)
 
 
 def load_json(path: str | Path):
