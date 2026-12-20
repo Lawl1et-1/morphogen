@@ -26,7 +26,7 @@ _Last updated: 2026-12-20 16:10. ALL MILESTONES DONE._
 
 ## How to resume
 ```powershell
-cd D:\rayanportfolio\morphogen
+cd morphogen   # repository root
 $env:PYTHONUTF8=1
 .venv\Scripts\python.exe -m pytest -q
 # finished seeds are skipped automatically:
@@ -39,4 +39,4 @@ foreach ($t in "spots","stripes","labyrinth","flag") { .venv\Scripts\python.exe 
 ```
 Environment: `.venv` (torch 2.6.0+cu124). Recreate with
 `uv venv .venv --python 3.12; uv pip install -p .venv torch --index-url https://download.pytorch.org/whl/cu124; uv pip install -p .venv -r requirements.txt; uv pip install -p .venv -e .`
-(keep caches on D: — `$env:UV_CACHE_DIR="D:\cache\uv"`).
+(set `UV_CACHE_DIR` to put the uv cache on a drive with space).
