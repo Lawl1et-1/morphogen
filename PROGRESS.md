@@ -1,14 +1,14 @@
 # PROGRESS
 
-_Last updated: 2026-12-20, during M3/M4 runs._
+_Last updated: 2026-12-20 ~11:00, M4 runs (labyrinth/flag) in progress._
 
 ## Status
 | Milestone | State |
 |-----------|-------|
 | M1 grid + baselines + tests | DONE |
 | M2 NCA + fitness | DONE |
-| M3 evolve spots | runs finishing (seeds 0-3 done, seed 4 running) |
-| M4 all targets | queued in background chain (stripes -> labyrinth -> flag) |
+| M3 evolve spots | DONE (0.40 ± 0.04, 5/5 seeds form spots) |
+| M4 all targets | stripes DONE (0.40 ± 0.04); labyrinth 4/5; flag queued |
 | M5 comparison + robustness | script written (`experiments/m5_compare.py`), not yet run on all targets |
 | M6 rule interpretation | script written + validated on Gray-Scott, first spots results |
 | M7 ablations | script written (`experiments/m7_ablations.py`), not run |
@@ -21,6 +21,12 @@ _Last updated: 2026-12-20, during M3/M4 runs._
 - M6 tooling: `morphogen/interpret.py` (function-class MLP test, backward-elimination sparse
   regression, filter importance, causal filter ablation, fixed points, lattice dispersion).
   Validated on Gray-Scott (exact equations recovered; RD class R2 ~0.97).
+
+## Background queue at the time of writing
+1. `evolve.py` labyrinth then flag (logs/labyrinth.log, logs/flag.log)
+2. when `results/runs/flag/aggregate.json` exists: `m7_ablations.py` (logs/ablations.log) AND
+   concurrently `m6_interpret.py` then `m5_compare.py` (logs/m6_all.log, logs/m5_all.log)
+If the session died, check which outputs exist and re-run the missing commands (runs resume).
 
 ## In progress / next exact steps
 1. Wait for background chain: `logs/stripes.log`, `logs/labyrinth.log`, `logs/flag.log`
