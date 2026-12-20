@@ -1,0 +1,25 @@
+{
+  "name": "stripes",
+  "seed": 1,
+  "algo": "cmaes",
+  "n_params": 656,
+  "selection_fitness": 0.43519118428230286,
+  "selected_at_gen": 299,
+  "test_fitness_mean": 0.43441152572631836,
+  "test_fitness_std": 0.0246310792863369,
+  "test_terms": {
+    "spec": 0.7013868093490601,
+    "bimodality": 0.9763587713241577,
+    "contrast_gate": 1.0,
+    "aniso": 0.8551709651947021,
+    "topo": 0.9688397645950317,
+    "fill": 1.0,
+    "shape": 0.9238666296005249,
+    "stability": 0.5527607202529907,
+    "alive": 0.8531627655029297,
+    "score_T": 0.6641387939453125,
+    "score_T2": 0.7272370457649231
+  },
+  "wall_time_s": 468.0557916164398,
+  "evaluations": 12800
+}

@@ -64,9 +64,13 @@ updates, 6000 Gray-Scott / Wolpert Euler steps.
 * robustness to the initial noise: score spread over 16 random initial conditions;
 * noise perturbation: add Gaussian noise (σ × per-channel std of the formed state) once,
   relax for T_form, re-score;
-* damage: erase the central 50 % × 50 % square (flag: the middle third), set to the
-  model's rest state (zeros for the NCA, u = 1, v = 0 for Gray-Scott), relax for T_form,
-  report score after / before;
+* damage: the central 50 % × 50 % square (flag: the middle third) is either set to the
+  model's rest state ('rest': NCA zeros, Gray-Scott u = 1, v = 0, so regrowth must invade from
+  the surrounding tissue) or replaced by naive cells drawn from the model's own initial
+  condition ('reseed'). Window activity = min(fill_in / fill_out, std_in / std_out) of the
+  damaged square relative to the intact tissue (flag: fraction of window columns with the
+  original majority label), sampled at 0.25, 0.5, 1, 2, 4 × T_form; t80 = first sampled time
+  with ≥ 80 % of the pre-damage activity;
 * persistence: score after 2, 4, 8 × T_form;
 * bigger grids: 128² and 256² (flag: width 96 and 128) without retraining;
 * number of parameters.

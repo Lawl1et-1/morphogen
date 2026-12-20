@@ -17,7 +17,9 @@ import matplotlib.pyplot as plt
 import numpy as np
 import torch
 
-from morphogen.baselines import GS_PRESETS, laplacian5, run_gray_scott
+from morphogen.baselines import (GS_PRESETS, gray_scott_init, gray_scott_step, gray_scott_visible,
+                                 laplacian5, run_gray_scott)
+from morphogen.fitness import pattern_score
 from morphogen.fitness import dominant_wavelength
 from morphogen.interpret import (ablate_filters, collect_samples, dispersion, filter_importance,
                                  find_fixed_points, fit_family, function_class_r2, gs_dispersion,
@@ -27,6 +29,34 @@ from morphogen.utils import RESULTS, get_device, load_json, save_json, seed_ever
 
 OUT = RESULTS / "m6_interpret"
 CLASSES = ("R", "RD", "RDnl", "ISO", "FULL")
+NOISE_AMPS = (0.0, 1e-3, 1e-2, 0.1, 0.3, 1.0)
+
+
+def nca_noise_sweep(nca, task, theta, amps=NOISE_AMPS):
+    """Fitness when the initial state is N(0, a^2) noise for several amplitudes a
+    (training used a = 0.1). Stochastic updates are kept as trained."""
+    old = nca.cfg.init_noise
+    out = {}
+    for a in amps:
+        nca.cfg.init_noise = a
+        out[str(a)] = float(task.evaluate(theta[None], seed=2_000_000, n_init=8)["fitness"][0])
+    nca.cfg.init_noise = old
+    return out
+
+
+def gs_noise_sweep(p, name, amps=NOISE_AMPS, steps=6000):
+    """Gray-Scott pattern score when started from u=1, v=0 plus noise of amplitude a only
+    (no seed boxes), vs the standard seeded start."""
+    out = {}
+    for a in amps:
+        g = torch.Generator().manual_seed(0)
+        s0 = gray_scott_init(8, 64, g, noise=a, seed_frac=0.0)
+        x = gray_scott_visible(gray_scott_step(s0, p, steps))
+        out[str(a)] = float(pattern_score(x, name, 11.5)[0].mean())
+    g = torch.Generator().manual_seed(0)
+    x = gray_scott_visible(gray_scott_step(gray_scott_init(8, 64, g), p, steps))
+    out["seeded"] = float(pattern_score(x, name, 11.5)[0].mean())
+    return out
 
 
 def gs_samples(p, name, times=(100, 300, 600, 1000, 2000, 3000), n=12000, seed=0):
@@ -65,7 +95,8 @@ def gs_reference(dev):
                                         "n_terms": v["n_terms"]} for k, v in fam.items()},
                      "equations": eqs,
                      "fixed_points": fps,
-                     "stability": [gs_dispersion(p, u0, v0) for (u0, v0) in fps]}
+                     "stability": [gs_dispersion(p, u0, v0) for (u0, v0) in fps],
+                     "noise_sweep": gs_noise_sweep(p, name)}
     return out
 
 
@@ -91,6 +122,7 @@ def analyse_rule(path, dev):
         th2 = ablate_filters(nca, theta, drop)
         res["ablation_fitness"]["-" + "+".join(drop)] = float(
             task.evaluate(th2[None], seed=2_000_000, n_init=8)["fitness"][0])
+    res["noise_sweep"] = nca_noise_sweep(nca, task, theta)
     # formed pattern: observed wavelength, participation ratio
     r = task.evaluate(theta[None], seed=2_000_000, n_init=4, return_states=True)
     sT = r["s_T2"][0]  # (B, C, H, W)
@@ -132,7 +164,7 @@ def summarise(allres):
              "for MLP fits restricted to: R = g(s); RD = g(s) + D·lap(s); RDnl = g(s, lap s); "
              "ISO = g(s, lap s, ∇s_i·∇s_j); FULL = g(s, lap s, ∇s).", "",
              "| target | seed | R | RD | RDnl | ISO | FULL | importance id/dx/dy/lap "
-             "| fitness: intact / −∇ / −lap / −both | uniform dynamics | linear stability there "
+             "| fitness: intact / −∇ / −lap / −both | uniform (mean-field) dynamics | homogeneous fixed points "
              "| λ pred | λ obs | eff. channels |",
              "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for target, runs in allres.items():
@@ -144,9 +176,12 @@ def summarise(allres):
             j = r["main_fixed_point"]
             ha = r["homogeneous_attractor"]
             if j is None:
-                att = ("oscillates" if ha["osc_amplitude"] > 1e-3 else
-                       "pinned at clamp" if max(abs(x) for x in ha["final"]) >= 4.99 else "drifts")
-                kind, lp = "–", "–"
+                pinned = sum(abs(x) >= 4.99 for x in ha["final"])
+                att = ("oscillates" if ha["osc_amplitude"] > 1e-3 else "static") + \
+                      (f", {pinned}/{len(ha['final'])} ch. at clamp" if pinned else "")
+                kinds = sorted({st["kind"] for st in r["stability"]})
+                kind = (f"{len(r['stability'])} fixed pt(s): " + ", ".join(kinds)) if kinds else "no fixed point"
+                lp = "–"
             else:
                 att = "fixed point"
                 st = r["stability"][j]
@@ -159,6 +194,22 @@ def summarise(allres):
                 f"{ab['none']:.2f} / {ab['-dx+dy']:.2f} / {ab['-lap']:.2f} / {ab['-dx+dy+lap']:.2f} | "
                 f"{att} | {kind} | {lp} | {r.get('wavelength_obs', float('nan')):.1f} | "
                 f"{r['participation_ratio']:.1f} |")
+    lines += ["", "Initial-noise sweep: fitness (NCA) / snapshot score (Gray-Scott, noise only, "
+              "no seed boxes) when the start is noise of amplitude a. Training used a = 0.1 (NCA) "
+              "and seeded starts (GS).", "",
+              "| model | " + " | ".join(f"a={a:g}" for a in NOISE_AMPS) + " | seeded |",
+              "|---|" + "---|" * (len(NOISE_AMPS) + 1)]
+    for target, runs in allres.items():
+        if target == "gray_scott":
+            continue
+        for sd, r in sorted(runs.items(), key=lambda t: int(t[0])):
+            if "noise_sweep" in r:
+                lines.append(f"| {target} NCA seed {sd} | " + " | ".join(
+                    f"{r['noise_sweep'][str(a)]:.2f}" for a in NOISE_AMPS) + " | – |")
+    for name, g in allres.get("gray_scott", {}).items():
+        if "noise_sweep" in g:
+            lines.append(f"| Gray-Scott {name} | " + " | ".join(
+                f"{g['noise_sweep'][str(a)]:.2f}" for a in NOISE_AMPS) + f" | {g['noise_sweep']['seeded']:.2f} |")
     gs = allres.get("gray_scott", {})
     if gs:
         lines += ["", "Gray-Scott reference (same pipelines; R² per species u, v):", "",
