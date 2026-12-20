@@ -180,6 +180,7 @@ def describe(img, target, wavelength=11.5) -> dict:
     if target == "flag":
         sc, t = flag_score(img)
         return {"score": float(sc.mean()), "purity": float(t["purity"].mean()),
+                "posinfo": float(t["posinfo"].mean()), "profile": float(t["profile"].mean()),
                 "n_segments": float(t["n_segments"].mean()),
                 "frac_3_bands": float((t["n_segments"] == 3).float().mean())}
     st = pattern_stats(img, wavelength)

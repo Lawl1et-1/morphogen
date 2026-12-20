@@ -155,3 +155,14 @@ Newest entries at the bottom of each milestone section. Each entry: what, why, a
 - **Labyrinth v2**: isotropy becomes a multiplicative gate, 1 for anisotropy ≤ 0.4 with a
   Gaussian fall-off of width 0.25 above (stripes at 0.85 keep ≈4 % of their score). GS
   labyrinths are inside the window, so the baseline scores are unchanged.
+
+## M5/M7 — running
+- The flag NCA's boundary is **not** read from a gradient: after the middle third is
+  erased, the boundary re-forms ≈20 % of the width further left and stays there (M5
+  regeneration GIF). The evolved mechanism is two fronts (one from the source edge, one from
+  the zero-padded far edge) that stop where they meet, so the boundary position depends on
+  history. Reported as a finding, not fixed.
+- M7 runs were split over two processes (`--only pop_64 pop_16 algo_ga` in the second) to
+  use idle GPU capacity: the jobs were CPU-bound (GPU ≈ 12 % busy). Each run is seeded, so
+  this changes wall time only. Wall times in the ablation table are therefore not
+  comparable across rows; the evaluation budget (12,800 rule evaluations) is.
