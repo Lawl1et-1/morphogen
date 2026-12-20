@@ -1,0 +1,7 @@
+inherit: stripes.yaml
+name: stripes_large
+evo:
+  popsize: 64
+  generations: 1000
+task:
+  n_init: 8

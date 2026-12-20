@@ -1,0 +1,13 @@
+inherit: default.yaml
+name: flag
+nca:
+  channels: 8
+  padding: cylinder       # periodic along y, zero (no-flux-like) boundary along x
+  source_channel: 7       # fixed "organiser" channel = 1 on the left column
+  visible: [0, 1, 2]      # argmax over channels 0..2 = cell identity (blue / white / red)
+task:
+  target: flag
+  height: 32
+  width: 64
+  steps: 256
+  extra_steps: 128

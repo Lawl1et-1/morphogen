@@ -1,0 +1,245 @@
+{
+  "spots": [
+    {
+      "aniso": 0.08,
+      "euler": 0.91,
+      "kind": "spots"
+    },
+    {
+      "aniso": 0.13,
+      "euler": 0.83,
+      "kind": "spots"
+    },
+    {
+      "aniso": 0.09,
+      "euler": 0.88,
+      "kind": "spots"
+    },
+    {
+      "aniso": 0.09,
+      "euler": 0.91,
+      "kind": "spots"
+    },
+    {
+      "aniso": 0.1,
+      "euler": 0.87,
+      "kind": "spots"
+    }
+  ],
+  "abl_algo_ga": [
+    {
+      "aniso": 0.14,
+      "euler": 0.96,
+      "kind": "spots"
+    },
+    {
+      "aniso": 0.09,
+      "euler": 0.94,
+      "kind": "spots"
+    },
+    {
+      "aniso": 0.14,
+      "euler": 0.89,
+      "kind": "spots"
+    },
+    {
+      "aniso": 0.18,
+      "euler": 0.97,
+      "kind": "spots"
+    },
+    {
+      "aniso": 0.16,
+      "euler": 0.84,
+      "kind": "spots"
+    }
+  ],
+  "abl_algo_openai_es": [
+    {
+      "aniso": 0.09,
+      "euler": 0.87,
+      "kind": "spots"
+    },
+    {
+      "aniso": 0.1,
+      "euler": 0.86,
+      "kind": "spots"
+    },
+    {
+      "aniso": 0.11,
+      "euler": 0.95,
+      "kind": "spots"
+    },
+    {
+      "aniso": 0.09,
+      "euler": 0.95,
+      "kind": "spots"
+    },
+    {
+      "aniso": 0.23,
+      "euler": 0.98,
+      "kind": "spots"
+    }
+  ],
+  "abl_channels_16": [
+    {
+      "aniso": 0.09,
+      "euler": 0.87,
+      "kind": "spots"
+    },
+    {
+      "aniso": 0.09,
+      "euler": 0.91,
+      "kind": "spots"
+    },
+    {
+      "aniso": 0.08,
+      "euler": 0.88,
+      "kind": "spots"
+    },
+    {
+      "aniso": 0.1,
+      "euler": 0.98,
+      "kind": "spots"
+    },
+    {
+      "aniso": 0.09,
+      "euler": 0.88,
+      "kind": "spots"
+    }
+  ],
+  "abl_channels_4": [
+    {
+      "aniso": 0.06,
+      "euler": 0.84,
+      "kind": "spots"
+    },
+    {
+      "aniso": 0.1,
+      "euler": 0.78,
+      "kind": "spots"
+    },
+    {
+      "aniso": 0.92,
+      "euler": -0.21,
+      "kind": "stripes"
+    },
+    {
+      "aniso": 0.12,
+      "euler": 0.94,
+      "kind": "spots"
+    },
+    {
+      "aniso": 0.9,
+      "euler": -0.01,
+      "kind": "stripes"
+    }
+  ],
+  "abl_deterministic": [
+    {
+      "aniso": 0.92,
+      "euler": -0.04,
+      "kind": "stripes"
+    },
+    {
+      "aniso": 0.92,
+      "euler": -0.02,
+      "kind": "stripes"
+    },
+    {
+      "aniso": 0.91,
+      "euler": -0.05,
+      "kind": "stripes"
+    },
+    {
+      "aniso": 0.94,
+      "euler": -0.07,
+      "kind": "stripes"
+    },
+    {
+      "aniso": 0.95,
+      "euler": -0.04,
+      "kind": "stripes"
+    }
+  ],
+  "abl_neigh_5": [
+    {
+      "aniso": 0.9,
+      "euler": -0.34,
+      "kind": "stripes"
+    },
+    {
+      "aniso": 0.12,
+      "euler": 0.96,
+      "kind": "spots"
+    },
+    {
+      "aniso": 0.91,
+      "euler": -0.1,
+      "kind": "stripes"
+    },
+    {
+      "aniso": 0.89,
+      "euler": -0.2,
+      "kind": "stripes"
+    },
+    {
+      "aniso": 0.06,
+      "euler": 0.94,
+      "kind": "spots"
+    }
+  ],
+  "abl_pop_16": [
+    {
+      "aniso": 0.11,
+      "euler": 0.81,
+      "kind": "spots"
+    },
+    {
+      "aniso": 0.13,
+      "euler": 0.9,
+      "kind": "spots"
+    },
+    {
+      "aniso": 0.06,
+      "euler": 0.92,
+      "kind": "spots"
+    },
+    {
+      "aniso": 0.06,
+      "euler": 0.84,
+      "kind": "spots"
+    },
+    {
+      "aniso": 0.09,
+      "euler": 0.84,
+      "kind": "spots"
+    }
+  ],
+  "abl_pop_64": [
+    {
+      "aniso": 0.07,
+      "euler": 0.9,
+      "kind": "spots"
+    },
+    {
+      "aniso": 0.1,
+      "euler": 1.0,
+      "kind": "spots"
+    },
+    {
+      "aniso": 0.11,
+      "euler": 0.94,
+      "kind": "spots"
+    },
+    {
+      "aniso": 0.1,
+      "euler": 0.94,
+      "kind": "spots"
+    },
+    {
+      "aniso": 0.12,
+      "euler": 0.9,
+      "kind": "spots"
+    }
+  ]
+}

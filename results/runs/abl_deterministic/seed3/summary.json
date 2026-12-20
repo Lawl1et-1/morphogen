@@ -1,0 +1,25 @@
+{
+  "name": "abl_deterministic",
+  "seed": 3,
+  "algo": "cmaes",
+  "n_params": 656,
+  "selection_fitness": 0.27984705567359924,
+  "selected_at_gen": 379,
+  "test_fitness_mean": 0.26622650027275085,
+  "test_fitness_std": 0.0141301853582263,
+  "test_terms": {
+    "spec": 0.7448468208312988,
+    "bimodality": 0.9702717065811157,
+    "contrast_gate": 1.0,
+    "iso": 0.10446242243051529,
+    "topo": 0.009173288941383362,
+    "fill": 0.8520123958587646,
+    "shape": 0.35164111852645874,
+    "stability": 0.5662127733230591,
+    "alive": 0.8711948394775391,
+    "score_T": 0.4067360758781433,
+    "score_T2": 0.419266939163208
+  },
+  "wall_time_s": 577.049304485321,
+  "evaluations": 12800
+}

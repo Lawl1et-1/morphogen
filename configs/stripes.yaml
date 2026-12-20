@@ -1,0 +1,4 @@
+inherit: default.yaml
+name: stripes
+task:
+  target: stripes

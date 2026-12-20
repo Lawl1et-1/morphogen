@@ -1,0 +1,184 @@
+# Decisions log
+
+Newest entries at the bottom of each milestone section. Each entry: what, why, alternatives.
+
+## Setup
+- **Environment**: Python 3.12 venv in `.venv`, torch 2.6.0+cu124 (GTX 1660 Ti, 6 GB). Everything
+  also runs on CPU (`MORPHOGEN_DEVICE=cpu`). Package installed editable (`pip install -e .`).
+- **No pysindy dependency**: sparse regression is done with our own STLSQ (the SINDy
+  algorithm) + scikit-learn Lasso on a custom library. pysindy's API is built around time
+  series; our data are (local features -> update) pairs, so a 30-line STLSQ is simpler and
+  keeps dependencies small.
+
+## M1 — baselines and metrics
+- **Gray-Scott units**: Du=0.16, Dv=0.08, dt=1, 5-point periodic Laplacian (stable: dt*4*Du < 1).
+  Initial condition: u=1, v=0 + 2% noise, with random 3x3 boxes (u=0.5, v=0.25) covering ~8%
+  of the area, so the pattern fills a 64x64 grid in a few thousand steps instead of
+  spreading from one seed.
+- **Presets** chosen from a 10x9 (F, k) scan (`experiments/m1_gs_scan.py` -> `results/m1_baselines/gs_scan.png`)
+  and verified with our own metrics (tests/test_baselines.py):
+  spots F=0.030 k=0.062; labyrinth F=0.037 k=0.060.
+- **Stripes baseline uses anisotropic diffusion.** Isotropic Gray-Scott never gives parallel
+  (zebra-like) stripes, only labyrinths or mixed spot/stripe states. Anisotropic diffusion is
+  a known mechanism for oriented Turing stripes (Shoji, Iwasa et al., J. Theor. Biol. 2002).
+  We use the labyrinth reaction (F=0.037, k=0.060) with u-diffusion along x multiplied by 1.5.
+  So the classical stripes and labyrinth differ only by the anisotropy.
+- **Definition of the targets** (affects fitness): stripes = *oriented* (globally parallel)
+  stripes; labyrinth = isotropic, connected, worm-like. Spots = isolated round blobs of
+  pigment on a background (inverted spots = holes do NOT count).
+- **Target wavelength 11.5 px** for all three NCA pattern targets = measured dominant
+  wavelength of the three Gray-Scott presets (11.5 / 11.5 / 11.7-12.1 px). This makes
+  NCA-vs-GS comparisons like-for-like.
+- **Visible channel for GS**: v / 0.35 clipped to [0, 1] (fixed constant, not per-image
+  normalisation, so contrast is meaningful).
+- **Topology via Euler characteristic** (2x2 quad counting, 8-connectivity, periodic) rather
+  than connected-component labelling inside the fitness: fully vectorised on GPU, and it
+  separates spots (chi ~ +N), holes (chi ~ -N) and stripes/labyrinths (chi ~ 0). Periodic
+  connected components (scipy + union-find across edges) are still computed for reporting.
+- **French flag baseline** = Wolpert positional information: a morphogen clamped to 1 at the
+  left column, D=0.2, decay=0.0008 (decay length ~16 px), no-flux boundaries, two thresholds
+  placed at x=W/3 and x=2W/3 of the steady profile of the training width. (Decay first set to
+  0.004 -> decay length 7 px and thresholds 0.05/0.003, which made the baseline trivially fragile
+  to noise; 0.0008 is a fairer comparison.)
+- Per-class scores of GS presets (L=64, mean of 8 runs): every preset scores highest on its own
+  target (spots 0.92, stripes 0.90, labyrinth 0.83; best off-diagonal 0.73). The labyrinth vs
+  stripes margin is the smallest, so the anisotropy term matters.
+
+## M2 — NCA and fitness
+- **NCA architecture**: C=8 channels, perception = [identity, Sobel-x/8, Sobel-y/8, 9-point
+  Laplacian] per channel (32 features), MLP 32 -> 16 (tanh) -> 8, no output bias, residual
+  update, fire rate 0.5, state clamp ±5. 656 parameters. Sobel filters are kept (standard NCA
+  perception, Mordvintsev et al. 2020) although they break rotation invariance: oriented
+  stripes need some notion of direction, and the Laplacian channel lets the rule be
+  reaction-diffusion-like if that is what evolution finds. Isotropic-only perception is not
+  part of the requested ablations (left to future work).
+- **Speed**: perception is linear, so W1ᵀ·[filters * s] is folded into one k×k kernel per
+  individual, and the whole population runs as grouped convolutions (cudnn.benchmark with
+  deterministic algorithms). 0.69 s per generation (32 individuals × 4 inits × 256 steps on 64²)
+  vs 1.3 s for the first einsum version; results are bit-identical across repeated runs.
+  An explicit perceive()+mlp() path is kept and unit-tested against the fast path.
+- **Boundaries**: torus for pattern targets (like the GS baseline); cylinder (periodic in y,
+  zero padding in x) for the French flag, with a fixed source channel on the left column.
+- **Fitness v1 failed**: spectrum was one additive term among five. A 100-generation CMA-ES
+  trial converged to flickering high-contrast pixel noise (spectral score 0.05,
+  stability 0, fitness 0.30): isotropy + fill + bimodality alone paid enough.
+  **Fix (v2)**: spectral score multiplies the shape terms
+  (`score = gate·spec·(0.3 + 0.7·shape)`), a wide (σ=0.6 in log k) band is averaged with the
+  narrow (σ=0.25) one so coarse structure still gets partial credit, and the stability factor
+  range was widened from 0.6–1 to 0.4–1. With v2 the same trial (150 generations) produced
+  isolated blobs at roughly the right spacing (spectral 0.54, topology 0.92). GS presets still
+  score highest on their own class (docs/fitness.md).
+- **Selection of the reported rule**: the generation-best individual is noisy (fresh inits
+  each generation). Every 10 generations the generation's best and the optimiser mean are
+  re-scored on 8 fixed held-out initial conditions; the returned rule is the best of these.
+  Final numbers are on a *different* set of 16 test initial conditions (seed 2,000,000).
+- **Budget per run** (small config): popsize 32, 400 generations = 12,800 rule evaluations,
+  ~5 min on the GTX 1660 Ti. Large configs: popsize 64, 1000 generations, 8 inits.
+
+## M6 tooling (written while M3 ran)
+- **Sparse regression method**: plain STLSQ kept large, mutually cancelling terms on the
+  collinear cubic library even on exact Gray-Scott data; forward stepwise selection failed
+  because near steady state reaction and diffusion terms only explain the update together.
+  **Backward elimination** from the full library (closed-form ΔRSS_j = x_j²/(G⁻¹)_jj) recovers
+  the exact Gray-Scott equations (unit test). Used for all sparse equations.
+- **Polynomial libraries under-fit the NCA** (cubic reaction + diffusion reaches R² ≈ 0.6–0.7 on
+  spots rules even with the full library), so "RD-likeness" is tested with a
+  **function-class test** instead: capacity-matched MLPs restricted to g(s), g(s)+D∇²s,
+  g(s,∇²s), rotation-invariant g, and the full input set. Calibrated on Gray-Scott sampled
+  along its transient: RD ≈ 0.97, richer classes ≈ 1.0. (A first GS calibration sampled only the
+  quasi-steady state, where the update is a 1 % residual of cancelling terms; all MLP fits
+  failed there. Sampling transients, as for the NCA, fixed it.)
+- **Causal filter ablations** complement the attribution: zero the W1 rows reading the
+  Sobel (or Laplacian) inputs and re-measure fitness.
+- **Gray-Scott in our regime is not a Turing instability**: for both presets
+  F < 4(F+k)², so (u, v) = (1, 0) is the only homogeneous state and it is linearly stable;
+  patterns need finite-amplitude seeds (self-replication / nucleation). So "Turing" vs
+  "non-Turing" cannot be the yardstick for "is it like the classical model".
+
+## M5 — comparison protocol
+- **Damage metric v1 was misleading**: "global score after / before" gave 1.03 for the NCA
+  although the regeneration GIF showed the erased hole still partly empty: the global
+  statistics barely change when a quarter of the grid is blank. Replaced by a **window
+  activity** = min(fill_in/fill_out, std_in/std_out) of the damaged square relative to the
+  undamaged tissue, sampled at 0.25, 0.5, 1, 2, 4 × T_form, plus the first sampled time
+  reaching 80 % of the pre-damage activity (t80).
+- **Two damage modes**: 'rest' (cells set to the model's rest state: NCA zeros, GS u=1 v=0)
+  = regrowth must invade from the surrounding tissue; 'reseed' (cells replaced by a fresh
+  draw of the model's own initial condition) = naive cells re-pattern in place. Both reported.
+- Time is measured in units of each model's formation time (NCA 256 updates, GS 6000 Euler
+  steps), because the models have unrelated time scales.
+- **Per-step noise is not compared** across models (time scales differ by ~25×, so any
+  per-step amplitude is arbitrary); instead a one-shot perturbation (Gaussian noise of
+  σ × per-channel std of the formed state) followed by relaxation for T_form.
+
+## M3/M4 — optimizer settings
+- **Step sizes from a short sweep** (100 generations, seed 100, spots, best test fitness):
+  OpenAI-ES σ=0.05 → 0.349, σ=0.1 → 0.163, σ=0.2 → 0.165; GA mutation 0.05 → 0.23,
+  0.1 → 0.21; CMA-ES σ0=0.2 → 0.271. Each algorithm is then used with its best setting
+  (OES σ=0.05, lr 0.03; GA mutation 0.05; CMA σ0=0.2) so the ablation compares tuned
+  algorithms, not one tuned algorithm against two untuned ones. One seed, 100 generations:
+  this sweep is coarse and is itself a source of uncertainty in the algorithm ablation.
+
+## M4 — failures and fixes (flag, labyrinth)
+- **French flag v1 failed (2/2 finished seeds, a third was stopped).** The evolved rules
+  produce static red/blue salt-and-pepper noise with no bands. They score 0.47 ± 0.01
+  because v1 was a *sum*: 0.3·purity + 0.3·coverage + 0.4·band. Noise is maximally
+  "covering", has ~0.6 column purity and is perfectly persistent, so it earns about half
+  the maximum without any positional information. Kept under `results/runs/flag_v1/` as a
+  documented failure.
+- **Flag v2, attempt a**: score = gate · profile, gate = ((purity − 1/3)/(2/3))², profile
+  = 1 − mean column total-variation distance to an ideal 3-band profile, maximised over the
+  6 orderings of the classes (noise 0.04, uniform 0.34, two bands 0.67, flag 1.0). Horizon
+  raised from 160 + 96 to 256 + 128 updates: at fire rate 0.5 a signal travels ≈0.5 cells
+  per update, so 160 updates barely spans the 64-cell width. A 150-generation trial
+  (seed 100) converged to **one class everywhere** (0.34 × alive 0.63 = 0.215), with the
+  channels pinned at the clamp; mean = best for 80 generations.
+- **Attempt b**: same, but on soft class fractions (softmax of channels 0..2, temperature
+  0.5) instead of argmax labels, because with argmax the score is piecewise constant and
+  no small rule change alters a label of a uniform tissue. Trial: again a uniform tissue
+  (0.34). Diagnosis: the uniform state is easy to reach and outscores every half-formed
+  gradient, which necessarily mixes classes within columns and is punished by the
+  squared purity gate. The landscape, not the plateau, was the problem.
+- **Attempt c (kept)**: score = √(posinfo · profile), with posinfo = I(class; column) / ln 3,
+  the mutual information between a cell's (soft) class and its x position. Uniform tissue
+  and x-independent noise both score 0, two bands 0.65, many thin bands 0.61, a flag 1.0;
+  any x-dependent structure scores above both trivial solutions. Trial (seed 100, 200
+  generations): a clean two-band tissue (red | white, boundary at ≈0.4 W, the same for all
+  8 test initial conditions), test 0.486. The persistence term and every reported image
+  use hard argmax labels; the soft fractions are only used inside the fitness. Trial runs
+  (seed 100) are development runs and are not part of the reported results.
+- **Labyrinth v1 partly failed**: 2/5 seeds (2, 4) are isotropic labyrinths (anisotropy
+  0.04–0.30, GS labyrinth 0.17–0.31), but 3/5 (0, 1, 3) converged to oriented stripes
+  (anisotropy 0.80–0.94, the same as the stripes runs). Isotropy was only a 0.30-weight
+  additive shape term, so oriented stripes lost little. Kept under
+  `results/runs/labyrinth_v1/`.
+- **Labyrinth v2**: isotropy becomes a multiplicative gate, 1 for anisotropy ≤ 0.4 with a
+  Gaussian fall-off of width 0.25 above (stripes at 0.85 keep ≈4 % of their score). GS
+  labyrinths are inside the window, so the baseline scores are unchanged.
+
+## M5/M7 — running
+- The flag NCA's boundary is **not** read from a gradient: after the middle third is
+  erased, the boundary re-forms ≈20 % of the width further left and stays there (M5
+  regeneration GIF). The evolved mechanism is two fronts (one from the source edge, one from
+  the zero-padded far edge) that stop where they meet, so the boundary position depends on
+  history. Reported as a finding, not fixed.
+- M7 runs were split over two processes (`--only pop_64 pop_16 algo_ga` in the second) to
+  use idle GPU capacity: the jobs were CPU-bound (GPU ≈ 12 % busy). Each run is seeded, so
+  this changes wall time only. Wall times in the ablation table are therefore not
+  comparable across rows; the evaluation budget (12,800 rule evaluations) is.
+- M7 morphology is classified automatically (anisotropy > 0.5 → stripes, Euler density > 0.5
+  → spots) on 8 test initial conditions, `results/m7_ablations/morphology.json`, so "seeds
+  that make spots" in the README is a measurement, not a visual judgement.
+- OpenAI-ES seeds 3 and 4 were run by a third helper process (same `cfg_for` config and
+  `run_one` call as the main script) to finish sooner; identical results to a serial run.
+
+## Pre-publication: Gray-Scott preset test made device-independent
+
+A clean CPU-only install (fresh venv from requirements.txt, torch 2.16 CPU) failed
+`test_gray_scott_presets_give_their_pattern[labyrinth]`: the stripes statistic (0.69) beat the
+labyrinth statistic (0.64). The test had always run on the GPU here, whose random stream gives
+different initial conditions. On CPU, seed 0 gives one of three labyrinth samples that aligns into a
+stripe-like domain (anisotropy 0.64), and with only 3 samples that flips the mean; seeds 1-3 give the
+expected ranking (labyrinth ≈ 0.80 vs stripes ≈ 0.62-0.66), identically on torch 2.6 and 2.16. The
+fixture now always runs on CPU (same samples on every machine) with 8 samples instead of 3. No
+reported result depends on this test; M1/M5 numbers were computed separately on more samples.

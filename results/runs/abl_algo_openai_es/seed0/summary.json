@@ -1,0 +1,25 @@
+{
+  "name": "abl_algo_openai_es",
+  "seed": 0,
+  "algo": "openai_es",
+  "n_params": 656,
+  "selection_fitness": 0.5010539293289185,
+  "selected_at_gen": 339,
+  "test_fitness_mean": 0.49803927540779114,
+  "test_fitness_std": 0.012786329723894596,
+  "test_terms": {
+    "spec": 0.6212761998176575,
+    "bimodality": 0.9880416989326477,
+    "contrast_gate": 1.0,
+    "iso": 0.8984047174453735,
+    "topo": 0.9546823501586914,
+    "fill": 1.0,
+    "shape": 0.9540824890136719,
+    "stability": 0.798184871673584,
+    "alive": 0.9194698333740234,
+    "score_T": 0.6012939810752869,
+    "score_T2": 0.6312354803085327
+  },
+  "wall_time_s": 563.8164918422699,
+  "evaluations": 12800
+}

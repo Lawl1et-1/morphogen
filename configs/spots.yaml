@@ -1,0 +1,4 @@
+inherit: default.yaml
+name: spots
+task:
+  target: spots

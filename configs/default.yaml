@@ -1,0 +1,34 @@
+# Shared defaults for evolution runs. Target configs `inherit: default.yaml`.
+device: auto
+seeds: [0, 1, 2, 3, 4]
+nca:
+  channels: 8
+  hidden: 16
+  neighbourhood: 3
+  fire_rate: 0.5
+  dt: 1.0
+  bound: 5.0
+  padding: circular
+  source_channel: null
+  visible: [0]
+  init_noise: 0.1
+task:
+  target: spots
+  wavelength: 11.5        # px; = dominant wavelength of the Gray-Scott presets (M1)
+  height: 64
+  width: 64
+  steps: 128
+  extra_steps: 128
+  n_init: 4
+  chunk: 64
+evo:
+  algo: cmaes
+  popsize: 32
+  generations: 400
+  sigma: 0.2
+  reselect_every: 10
+  n_select_inits: 8
+eval:
+  test_seed: 2000000
+  n_test_inits: 16
+  gif_every: 4

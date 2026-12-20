@@ -1,0 +1,25 @@
+{
+  "name": "abl_channels_16",
+  "seed": 0,
+  "algo": "cmaes",
+  "n_params": 1296,
+  "selection_fitness": 0.349446177482605,
+  "selected_at_gen": 399,
+  "test_fitness_mean": 0.3454260230064392,
+  "test_fitness_std": 0.014198346994817257,
+  "test_terms": {
+    "spec": 0.5213961005210876,
+    "bimodality": 0.9887871146202087,
+    "contrast_gate": 1.0,
+    "iso": 0.8783667683601379,
+    "topo": 0.9400087594985962,
+    "fill": 1.0,
+    "shape": 0.9433526396751404,
+    "stability": 0.7254009246826172,
+    "alive": 0.7928981781005859,
+    "score_T": 0.5008185505867004,
+    "score_T2": 0.5424485206604004
+  },
+  "wall_time_s": 905.3632991313934,
+  "evaluations": 12800
+}

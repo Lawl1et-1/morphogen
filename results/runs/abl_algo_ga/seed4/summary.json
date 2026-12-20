@@ -1,0 +1,25 @@
+{
+  "name": "abl_algo_ga",
+  "seed": 4,
+  "algo": "ga",
+  "n_params": 656,
+  "selection_fitness": 0.3350900411605835,
+  "selected_at_gen": 369,
+  "test_fitness_mean": 0.33154356479644775,
+  "test_fitness_std": 0.014867625199258327,
+  "test_terms": {
+    "spec": 0.49872246384620667,
+    "bimodality": 0.989773154258728,
+    "contrast_gate": 1.0,
+    "iso": 0.8521366119384766,
+    "topo": 0.9457039833068848,
+    "fill": 1.0,
+    "shape": 0.9392703771591187,
+    "stability": 0.7044625282287598,
+    "alive": 0.8168678283691406,
+    "score_T": 0.47750335931777954,
+    "score_T2": 0.5094542503356934
+  },
+  "wall_time_s": 590.0092713832855,
+  "evaluations": 12800
+}
