@@ -27,9 +27,13 @@ def test_homogeneous_steady_state_is_fixed():
 
 @pytest.fixture(scope="module")
 def gs_patterns():
+    # CPU on purpose: CUDA and CPU random streams differ, so a GPU run checks different
+    # samples. 8 samples, not 3: on a 64 px torus a Gray-Scott labyrinth sometimes aligns into
+    # a stripe-like domain (CPU seed 0, 3rd sample: anisotropy 0.64), which flipped the
+    # 3-sample mean on CPU-only machines (see DECISIONS.md).
     out = {}
     for name in GS_PRESETS:
-        s, _ = run_gray_scott(name, 3, 64, 6000, seed=0, device=DEV)
+        s, _ = run_gray_scott(name, 8, 64, 6000, seed=0, device="cpu")
         out[name] = gray_scott_visible(s)
     return out
 

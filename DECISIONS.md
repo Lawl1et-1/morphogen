@@ -171,3 +171,14 @@ Newest entries at the bottom of each milestone section. Each entry: what, why, a
   that make spots" in the README is a measurement, not a visual judgement.
 - OpenAI-ES seeds 3 and 4 were run by a third helper process (same `cfg_for` config and
   `run_one` call as the main script) to finish sooner; identical results to a serial run.
+
+## Pre-publication: Gray-Scott preset test made device-independent
+
+A clean CPU-only install (fresh venv from requirements.txt, torch 2.16 CPU) failed
+`test_gray_scott_presets_give_their_pattern[labyrinth]`: the stripes statistic (0.69) beat the
+labyrinth statistic (0.64). The test had always run on the GPU here, whose random stream gives
+different initial conditions. On CPU, seed 0 gives one of three labyrinth samples that aligns into a
+stripe-like domain (anisotropy 0.64), and with only 3 samples that flips the mean; seeds 1-3 give the
+expected ranking (labyrinth ≈ 0.80 vs stripes ≈ 0.62-0.66), identically on torch 2.6 and 2.16. The
+fixture now always runs on CPU (same samples on every machine) with 8 samples instead of 3. No
+reported result depends on this test; M1/M5 numbers were computed separately on more samples.
