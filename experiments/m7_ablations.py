@@ -23,7 +23,7 @@ ABLATIONS = {
     "channels_16": ("channels", "C = 16", {"nca.channels": 16}),
     "neigh_5": ("neighbourhood", "5x5 perception", {"nca.neighbourhood": 5}),
     "deterministic": ("update", "fire rate 1.0 (synchronous)", {"nca.fire_rate": 1.0}),
-    "algo_openai_es": ("algorithm", "OpenAI-ES", {"evo.algo": "openai_es", "evo.sigma": 0.1,
+    "algo_openai_es": ("algorithm", "OpenAI-ES", {"evo.algo": "openai_es", "evo.sigma": 0.05,
                                                   "evo.algo_kwargs": {"lr": 0.03}}),
     "algo_ga": ("algorithm", "GA", {"evo.algo": "ga"}),
     "pop_16": ("population", "pop 16 x 800 gen", {"evo.popsize": 16, "evo.generations": 800}),

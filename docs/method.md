@@ -32,7 +32,7 @@ Rule parameters θ ∈ ℝ^656 are optimised by black-box search on the fitness 
 | Algorithm | Details (`morphogen/evolution.py`) |
 |---|---|
 | CMA-ES (default) | `cma` package, full covariance, x₀ = 0, σ₀ = 0.2, population 32 |
-| OpenAI-ES | antithetic Gaussian perturbations, centred ranks, Adam (lr 0.03), weight decay 0.005, σ = 0.1 |
+| OpenAI-ES | antithetic Gaussian perturbations, centred ranks, Adam (lr 0.03), weight decay 0.005, σ = 0.05 |
 | GA | truncation selection (top 25 %), 10 % elitism, Gaussian mutation σ = 0.05, no crossover |
 
 Each generation draws fresh initial conditions, shared by all individuals (common random

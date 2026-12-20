@@ -62,6 +62,14 @@ class NCAModel:
         s = s + sigma * sd * torch.randn(s.shape, generator=g, device=s.device)
         return _src(self.nca, s.clamp(-self.nca.cfg.bound, self.nca.cfg.bound))
 
+    def reseed(self, s, y0, y1, x0, x1):
+        """Replace the box by naive cells drawn from the training initial-condition law."""
+        s = s.clone()
+        fresh = self.nca.cfg.init_noise * torch.randn(s[..., y0:y1, x0:x1].shape,
+                                                      generator=self._g, device=s.device)
+        s[..., y0:y1, x0:x1] = fresh
+        return _src(self.nca, s)
+
 
 def _src(nca, s):
     c = nca.cfg.source_channel
@@ -107,6 +115,13 @@ class GSModel:
         sd = s.std(dim=(-2, -1), keepdim=True)
         return (s + sigma * sd * torch.randn(s.shape, generator=g, device=s.device)).clamp(0, 1)
 
+    def reseed(self, s, y0, y1, x0, x1):
+        """Replace the box by a fresh draw of the GS initial condition (noise + seed boxes)."""
+        s = s.clone()
+        fresh = gray_scott_init(s.shape[0], s.shape[-1], self._g, self.device)
+        s[..., y0:y1, x0:x1] = fresh[..., y0:y1, x0:x1]
+        return s
+
 
 class WolpertModel:
     def __init__(self, device, train_width=64, T_form: int = 6000):
@@ -147,6 +162,9 @@ class WolpertModel:
         s = s + sigma * sd * torch.randn(s.shape, generator=g, device=s.device)
         s[:, :, 0] = self.p.source
         return s
+
+    def reseed(self, s, y0, y1, x0, x1):
+        return self.erase(s, y0, y1, x0, x1)  # the model's initial condition is m = 0
 
 
 # ======================================================================== scoring
@@ -210,29 +228,70 @@ def formed(model, spec: EvalSpec, T=None):
     return model.run(s, T or model.T_form)
 
 
-def damage_test(model, s, frac=0.5, recover_mult=1.0, wavelength=11.5):
-    """Erase a centred square of side frac*L (flag: a full-height band in the middle third),
-    let the model run recover_mult*T_form steps; report score before / right after / after."""
+def _window_activity(img, box, target):
+    """Pattern inside the damaged window relative to outside it:
+    min(fill_in / fill_out, std_in / std_out), clipped to [0, 1.5]. 1 = the window is as
+    densely and as strongly patterned as the undamaged tissue, 0 = empty / flat."""
+    y0, y1, x0, x1 = box
+    img = img.float()
+    win = img[..., y0:y1, x0:x1]
+    mask = torch.ones(img.shape[-2:], dtype=torch.bool, device=img.device)
+    mask[y0:y1, x0:x1] = False
+    out = img[..., mask]
+    fill_r = (win > 0.5).float().mean((-2, -1)) / (out > 0.5).float().mean(-1).clamp(min=1e-6)
+    std_r = win.std(dim=(-2, -1)) / out.std(-1).clamp(min=1e-6)
+    return torch.minimum(fill_r, std_r).clamp(0, 1.5)
+
+
+def damage_test(model, s, frac=0.5, mults=(0.25, 0.5, 1, 2, 4), wavelength=11.5):
+    """Damage a formed pattern and let it relax for k * T_form steps (k in `mults`).
+    Box: centred square of side frac * L (flag: full-height band over the middle third).
+    Two damage modes: 'rest' = set to the model's rest state (zeros / u=1,v=0), so regrowth
+    must come from the surrounding tissue; 'reseed' = replace by naive cells drawn from the
+    model's own initial-condition distribution.
+    Reports the global snapshot score and the window activity (pattern inside the window
+    relative to outside; flag: fraction of window columns with the right majority label)."""
     img0 = model.image(s)
     H, W = img0.shape[-2:]
     if model.target == "flag":
-        y0, y1, x0, x1 = 0, H, W // 3, 2 * W // 3
+        box = (0, H, W // 3, 2 * W // 3)
     else:
         a = int(frac * W)
-        y0, x0 = (H - a) // 2, (W - a) // 2
-        y1, x1 = y0 + a, x0 + a
-    s_d = model.erase(s, y0, y1, x0, x1)
-    s_r = model.run(s_d, int(recover_mult * model.T_form))
-    out = {}
-    for k, st in (("before", s), ("damaged", s_d), ("recovered", s_r)):
-        img = model.image(st)
-        out[f"score_{k}"] = float(score_images(img, model.target, wavelength).mean())
-        if model.target != "flag":
-            win = img[..., y0:y1, x0:x1].float()
-            out[f"window_std_{k}"] = float(win.std(dim=(-2, -1)).mean())
-    out["recovery_ratio"] = out["score_recovered"] / max(out["score_before"], 1e-9)
-    out["box"] = [y0, y1, x0, x1]
-    return out, (s, s_d, s_r)
+        box = ((H - a) // 2, (H - a) // 2 + a, (W - a) // 2, (W - a) // 2 + a)
+    y0, y1, x0, x1 = box
+
+    def window(img):
+        if model.target == "flag":
+            ref = _column_major(img0)[..., x0:x1]
+            return float((_column_major(img)[..., x0:x1] == ref).float().mean())
+        return float(_window_activity(img, box, model.target).mean())
+
+    out = {"box": list(box), "score_before": float(score_images(img0, model.target, wavelength).mean()),
+           "window_before": window(img0)}
+    states = {"before": s}
+    for mode in ("rest", "reseed"):
+        sd = model.erase(s, *box) if mode == "rest" else model.reseed(s, *box)
+        states[f"{mode}_damaged"] = sd
+        out[f"{mode}_window_damaged"] = window(model.image(sd))
+        cur, done = sd, 0
+        t80 = float("inf")
+        for k in mults:
+            cur = model.run(cur, int(round((k - done) * model.T_form)))
+            done = k
+            img = model.image(cur)
+            out[f"{mode}_score_x{k}"] = float(score_images(img, model.target, wavelength).mean())
+            out[f"{mode}_window_x{k}"] = w = window(img)
+            states[f"{mode}_x{k}"] = cur
+            if w >= 0.8 * out["window_before"] and t80 == float("inf"):
+                t80 = k
+        out[f"{mode}_t80"] = t80  # first sampled time (in T_form) with >= 80 % of window activity
+    return out, states
+
+
+def _column_major(lab):
+    """Majority label per column: (..., W)."""
+    oh = torch.nn.functional.one_hot(lab.long(), 3).float().mean(-3)  # (..., W, 3)
+    return oh.argmax(-1)
 
 
 def perturb_test(model, s, sigmas=(0.5, 1.0, 2.0), recover_mult=1.0, wavelength=11.5, seed=11):

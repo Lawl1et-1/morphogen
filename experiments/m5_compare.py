@@ -46,7 +46,7 @@ def evaluate_model(model, target, quick=False):
         res["spectrum"] = normalised_radial_spectrum(img).tolist()
     res["long_run"] = long_run_test(model, s, mults=(2, 4) if quick else (2, 4, 8))
     res["perturb"] = perturb_test(model, s)
-    dmg, states = damage_test(model, s)
+    dmg, states = damage_test(model, s, mults=(0.25, 0.5, 1, 2, 4) if not quick else (0.5, 1))
     res["damage"] = dmg
     # bigger grids
     res["big"] = {}
@@ -60,8 +60,9 @@ def evaluate_model(model, target, quick=False):
     return res, s, states
 
 
-def damage_gif(models, target, path):
-    """Side-by-side regeneration GIF: formed -> erase -> regrow, one column per model."""
+def damage_gif(models, target, path, mode="rest", mult=2):
+    """Side-by-side regeneration GIF: formed -> damage -> relax for mult*T_form,
+    one column per model. mode 'rest' erases to the rest state, 'reseed' re-seeds."""
     cols = []
     for m in models:
         flag = target == "flag"
@@ -74,12 +75,12 @@ def damage_gif(models, target, path):
         else:
             a = W // 2
             box = ((H - a) // 2, (H + a) // 2, (W - a) // 2, (W + a) // 2)
-        sd = m.erase(s, *box)
-        every = max(1, m.T_form // 40)
-        _, fr = m.frames(sd, m.T_form, every)
-        seq = [m.image(s)] * 6 + [m.image(sd)] * 6 + [m.image(f) for f in fr]
-        scale = 3
-        cols.append([label_frame(upscale(rgb(m, im[0]), scale), m.name) for im in seq])
+        sd = m.erase(s, *box) if mode == "rest" else m.reseed(s, *box)
+        every = max(1, mult * m.T_form // 48)
+        _, fr = m.frames(sd, mult * m.T_form, every)
+        seq = [(m.image(s), "formed")] * 6 + [(m.image(sd), "damaged")] * 6 + \
+              [(m.image(f), f"{(i + 1) * every / m.T_form:.2f} T") for i, f in enumerate(fr)]
+        cols.append([label_frame(upscale(rgb(m, im[0]), 3), f"{m.name}: {cap}") for im, cap in seq])
     n = min(len(c) for c in cols)
     frames = [hstack_frames([c[i] for c in cols]) for i in range(n)]
     save_gif(frames, path, fps=12)
@@ -118,7 +119,10 @@ def main():
         res_t = {"classical": None, "nca": {}}
         r, s_c, st_c = evaluate_model(classical, target, args.quick)
         res_t["classical"] = r
-        print(f"[{target}] classical score {r['stats_L64']['score']:.3f}")
+        d = r["damage"]
+        print(f"[{target}] classical score {r['stats_L64']['score']:.3f} window before "
+              f"{d['window_before']:.2f} rest x1 {d['rest_window_x1']:.2f} t80 {d['rest_t80']}"
+              f" reseed x1 {d['reseed_window_x1']:.2f}")
         best_seed, best_score, nca_models = None, -1, {}
         for sd in seeds:
             cfg, nca, task, theta = load_run(base / f"seed{sd}", dev)
@@ -131,8 +135,10 @@ def main():
                     np.array(r["spectrum"]), np.array(res_t["classical"]["spectrum"]))
             res_t["nca"][str(sd)] = r
             nca_models[sd] = m
-            print(f"[{target}] seed {sd}: score {r['stats_L64']['score']:.3f} "
-                  f"damage recovery {r['damage']['recovery_ratio']:.2f}")
+            d = r["damage"]
+            print(f"[{target}] seed {sd}: score {r['stats_L64']['score']:.3f} window before "
+                  f"{d['window_before']:.2f} rest x1 {d['rest_window_x1']:.2f} t80 {d['rest_t80']}"
+                  f" reseed x1 {d['reseed_window_x1']:.2f}")
             if r["stats_L64"]["score"] > best_score:
                 best_seed, best_score = sd, r["stats_L64"]["score"]
         res_t["best_seed"] = best_seed
@@ -142,7 +148,8 @@ def main():
         bm = nca_models[best_seed]
         bm.name = "evolved NCA"
         emergence_side_by_side([bm, classical], target, OUT / f"emergence_{target}.gif")
-        damage_gif([bm, classical], target, OUT / f"regeneration_{target}.gif")
+        damage_gif([bm, classical], target, OUT / f"regeneration_{target}.gif", "rest")
+        damage_gif([bm, classical], target, OUT / f"regeneration_reseed_{target}.gif", "reseed")
     make_tables(allres)
 
 
@@ -151,12 +158,21 @@ def _ms(vals):
     return f"{v.mean():.2f} ± {v.std():.2f}"
 
 
+def _t80(v):
+    v = np.array(v, float)
+    if np.isinf(v).all():
+        return "> 4"
+    med = np.median(v)
+    return ("> 4" if np.isinf(med) else f"{med:g}") + (f" ({np.isinf(v).sum()} never)" if np.isinf(v).any() else "")
+
+
 def make_tables(allres):
     """Markdown + PNG comparison tables."""
     lines = ["| target | model | #params | score (L=64) | wavelength | spectrum sim. | "
-             "score std over inits | persistence (8T) | damage recovery | noise σ=1 recovered | "
+             "score std over inits | persistence (8T) | erased window regrown at 1T | "
+             "time to 80 % regrowth (median, T) | re-seeded window at 1T | noise σ=1 recovered | "
              "bigger grid score |",
-             "|---|---|---|---|---|---|---|---|---|---|---|"]
+             "|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     rows_png = []
     for target, rt in allres.items():
         c = rt["classical"]
@@ -169,13 +185,16 @@ def make_tables(allres):
             sim = [r.get("spectrum_similarity_to_classical", np.nan) for r in rs]
             sd = [r["init_robustness"]["score_std"] for r in rs]
             lr = [list(r["long_run"].values())[-1] for r in rs]
-            dm = [r["damage"]["recovery_ratio"] for r in rs]
+            dm = [r["damage"]["rest_window_x1"] / max(r["damage"]["window_before"], 1e-9) for r in rs]
+            dr = [r["damage"]["reseed_window_x1"] / max(r["damage"]["window_before"], 1e-9) for r in rs]
+            t80 = [r["damage"]["rest_t80"] for r in rs]
             pt = [r["perturb"]["sigma_1.0"]["recovered"] for r in rs]
             bg = [r["big"][big_key(r)]["score"] for r in rs]
             cells = [target, name, str(nparams), _ms(st),
                      _ms(wl) if not np.isnan(wl).all() else "–",
                      _ms(sim) if not np.isnan(sim).all() else "–",
-                     _ms(sd), _ms(lr), _ms(dm), _ms(pt), f"{_ms(bg)} (L={big_key(rs[0])})"]
+                     _ms(sd), _ms(lr), _ms(dm), _t80(t80), _ms(dr), _ms(pt),
+                     f"{_ms(bg)} (L={big_key(rs[0])})"]
             return cells
 
         r1 = row(c["name"], [c], c["n_params"])
@@ -189,7 +208,7 @@ def make_tables(allres):
     fig, ax = plt.subplots(figsize=(19, 0.45 * len(rows_png) + 1))
     ax.axis("off")
     hdr = ["target", "model", "#params", "score L=64", "wavelength", "spec. sim.", "std/inits",
-           "persist 8T", "damage rec.", "noise rec.", "bigger grid"]
+           "persist 8T", "erased@1T", "t80 (T)", "reseeded@1T", "noise rec.", "bigger grid"]
     tb = ax.table(cellText=rows_png, colLabels=hdr, loc="center", cellLoc="center")
     tb.auto_set_font_size(False)
     tb.set_fontsize(8)

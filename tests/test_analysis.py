@@ -17,9 +17,10 @@ def test_spectrum_similarity_bounds():
 def test_wolpert_regrows_after_damage():
     m = WolpertModel("cpu")
     s = formed(m, EvalSpec(size=64, height=8, n=2))
-    res, (s0, sd, sr) = damage_test(m, s)
-    assert res["score_before"] > 0.95 and res["score_damaged"] < res["score_before"]
-    assert res["recovery_ratio"] > 0.95
+    res, states = damage_test(m, s, mults=(1,))
+    assert res["score_before"] > 0.95 and res["window_before"] == 1.0
+    assert res["rest_window_damaged"] < 0.5
+    assert res["rest_window_x1"] > 0.95 and res["rest_score_x1"] > 0.95
 
 
 def test_model_wrappers_shapes():

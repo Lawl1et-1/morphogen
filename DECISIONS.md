@@ -94,3 +94,19 @@ Newest entries at the bottom of each milestone section. Each entry: what, why, a
   F < 4(F+k)², so (u, v) = (1, 0) is the only homogeneous state and it is linearly stable;
   patterns need finite-amplitude seeds (self-replication / nucleation). So "Turing" vs
   "non-Turing" cannot be the yardstick for "is it like the classical model".
+
+## M5 — comparison protocol
+- **Damage metric v1 was misleading**: "global score after / before" gave 1.03 for the NCA
+  although the regeneration GIF showed the erased hole still partly empty: the global
+  statistics barely change when a quarter of the grid is blank. Replaced by a **window
+  activity** = min(fill_in/fill_out, std_in/std_out) of the damaged square relative to the
+  undamaged tissue, sampled at 0.25, 0.5, 1, 2, 4 × T_form, plus the first sampled time
+  reaching 80 % of the pre-damage activity (t80).
+- **Two damage modes**: 'rest' (cells set to the model's rest state: NCA zeros, GS u=1 v=0)
+  = regrowth must invade from the surrounding tissue; 'reseed' (cells replaced by a fresh
+  draw of the model's own initial condition) = naive cells re-pattern in place. Both reported.
+- Time is measured in units of each model's formation time (NCA 256 updates, GS 6000 Euler
+  steps), because the models have unrelated time scales.
+- **Per-step noise is not compared** across models (time scales differ by ~25×, so any
+  per-step amplitude is arbitrary); instead a one-shot perturbation (Gaussian noise of
+  σ × per-channel std of the formed state) followed by relaxation for T_form.
