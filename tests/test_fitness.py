@@ -90,3 +90,28 @@ def test_stability_and_combine():
     assert torch.allclose(F.stability_factor(x, x), torch.ones(3))
     out = F.combine(torch.ones(3), torch.ones(3), torch.ones(3), torch.tensor([1.0, 0.0, 1.0]))
     assert out.tolist() == [1.0, 0.0, 1.0]
+
+
+def test_flag_v2_rejects_noise_and_rewards_bands():
+    from morphogen.fitness import flag_score
+    H, W = 32, 64
+    x = torch.arange(W)
+    perfect = ((x * 3) // W).clamp(max=2).expand(H, W)[None]
+    g = torch.Generator().manual_seed(0)
+    noise = torch.randint(0, 2, (1, H, W), generator=g) * 2
+    uniform = torch.zeros(1, H, W, dtype=torch.long)
+    two = (x >= W // 2).long().expand(H, W)[None]
+    s = {k: float(flag_score(v)[0]) for k, v in
+         dict(perfect=perfect, noise=noise, uniform=uniform, two=two).items()}
+    assert s["perfect"] > 0.99
+    assert s["noise"] < 0.1 and s["uniform"] < 0.1
+    assert max(s["noise"], s["uniform"]) < s["two"] < s["perfect"]
+
+
+def test_labyrinth_iso_gate_penalises_stripes():
+    from morphogen.fitness import pattern_score
+    n = 64
+    yy, xx = torch.meshgrid(torch.arange(n), torch.arange(n), indexing="ij")
+    stripes = (0.5 + 0.5 * torch.sin(2 * math.pi * xx / 11.5))[None].float()
+    _, t = pattern_score(stripes, "labyrinth", 11.5)
+    assert float(t["iso_gate"]) < 0.1

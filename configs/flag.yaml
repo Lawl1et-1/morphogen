@@ -9,5 +9,5 @@ task:
   target: flag
   height: 32
   width: 64
-  steps: 160
-  extra_steps: 96
+  steps: 256
+  extra_steps: 128

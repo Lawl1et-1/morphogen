@@ -43,8 +43,9 @@ class Task:
         """s (P, B, C, H, W) -> score (P, B), terms dict of (P, B)."""
         P, B = s.shape[:2]
         if self.cfg.target == "flag":
-            lab = self.nca.labels(s).reshape(P * B, *s.shape[-2:])
-            sc, t = flag_score(lab)
+            # soft class fractions (see DECISIONS: argmax labels gave a flat landscape)
+            pr = self.nca.class_probs(s)
+            sc, t = flag_score(pr.reshape(P * B, *pr.shape[-3:]))
         else:
             x = self.nca.visible(s).reshape(P * B, *s.shape[-2:])
             sc, t = pattern_score(x, self.cfg.target, self.cfg.wavelength)

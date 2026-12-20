@@ -110,3 +110,48 @@ Newest entries at the bottom of each milestone section. Each entry: what, why, a
 - **Per-step noise is not compared** across models (time scales differ by ~25×, so any
   per-step amplitude is arbitrary); instead a one-shot perturbation (Gaussian noise of
   σ × per-channel std of the formed state) followed by relaxation for T_form.
+
+## M3/M4 — optimizer settings
+- **Step sizes from a short sweep** (100 generations, seed 100, spots, best test fitness):
+  OpenAI-ES σ=0.05 → 0.349, σ=0.1 → 0.163, σ=0.2 → 0.165; GA mutation 0.05 → 0.23,
+  0.1 → 0.21; CMA-ES σ0=0.2 → 0.271. Each algorithm is then used with its best setting
+  (OES σ=0.05, lr 0.03; GA mutation 0.05; CMA σ0=0.2) so the ablation compares tuned
+  algorithms, not one tuned algorithm against two untuned ones. One seed, 100 generations:
+  this sweep is coarse and is itself a source of uncertainty in the algorithm ablation.
+
+## M4 — failures and fixes (flag, labyrinth)
+- **French flag v1 failed (2/2 finished seeds, a third was stopped).** The evolved rules
+  produce static red/blue salt-and-pepper noise with no bands. They score 0.47 ± 0.01
+  because v1 was a *sum*: 0.3·purity + 0.3·coverage + 0.4·band. Noise is maximally
+  "covering", has ~0.6 column purity and is perfectly persistent, so it earns about half
+  the maximum without any positional information. Kept under `results/runs/flag_v1/` as a
+  documented failure.
+- **Flag v2, attempt a**: score = gate · profile, gate = ((purity − 1/3)/(2/3))², profile
+  = 1 − mean column total-variation distance to an ideal 3-band profile, maximised over the
+  6 orderings of the classes (noise 0.04, uniform 0.34, two bands 0.67, flag 1.0). Horizon
+  raised from 160 + 96 to 256 + 128 updates: at fire rate 0.5 a signal travels ≈0.5 cells
+  per update, so 160 updates barely spans the 64-cell width. A 150-generation trial
+  (seed 100) converged to **one class everywhere** (0.34 × alive 0.63 = 0.215), with the
+  channels pinned at the clamp; mean = best for 80 generations.
+- **Attempt b**: same, but on soft class fractions (softmax of channels 0..2, temperature
+  0.5) instead of argmax labels, because with argmax the score is piecewise constant and
+  no small rule change alters a label of a uniform tissue. Trial: again a uniform tissue
+  (0.34). Diagnosis: the uniform state is easy to reach and outscores every half-formed
+  gradient, which necessarily mixes classes within columns and is punished by the
+  squared purity gate. The landscape, not the plateau, was the problem.
+- **Attempt c (kept)**: score = √(posinfo · profile), with posinfo = I(class; column) / ln 3,
+  the mutual information between a cell's (soft) class and its x position. Uniform tissue
+  and x-independent noise both score 0, two bands 0.65, many thin bands 0.61, a flag 1.0;
+  any x-dependent structure scores above both trivial solutions. Trial (seed 100, 200
+  generations): a clean two-band tissue (red | white, boundary at ≈0.4 W, the same for all
+  8 test initial conditions), test 0.486. The persistence term and every reported image
+  use hard argmax labels; the soft fractions are only used inside the fitness. Trial runs
+  (seed 100) are development runs and are not part of the reported results.
+- **Labyrinth v1 partly failed**: 2/5 seeds (2, 4) are isotropic labyrinths (anisotropy
+  0.04–0.30, GS labyrinth 0.17–0.31), but 3/5 (0, 1, 3) converged to oriented stripes
+  (anisotropy 0.80–0.94, the same as the stripes runs). Isotropy was only a 0.30-weight
+  additive shape term, so oriented stripes lost little. Kept under
+  `results/runs/labyrinth_v1/`.
+- **Labyrinth v2**: isotropy becomes a multiplicative gate, 1 for anisotropy ≤ 0.4 with a
+  Gaussian fall-off of width 0.25 above (stripes at 0.85 keep ≈4 % of their score). GS
+  labyrinths are inside the window, so the baseline scores are unchanged.

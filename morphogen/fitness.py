@@ -216,6 +216,10 @@ TARGET_WEIGHTS = {
 }
 SPEC_WIDTHS = (0.25, 0.6)  # narrow + wide log-wavenumber bands (wide = shaping signal)
 SHAPE_FLOOR = 0.3          # score = gate * spec * (SHAPE_FLOOR + (1-SHAPE_FLOOR) * shape)
+# Labyrinth v2: isotropy is a multiplicative gate (1 for aniso <= 0.4, Gaussian fall-off
+# with width 0.25 above). With iso only an additive shape term, 3/5 labyrinth seeds
+# converged to oriented stripes (aniso ~0.85) and still scored like the isotropic ones.
+LABYRINTH_ISO_MAX, LABYRINTH_ISO_SOFT = 0.4, 0.25
 
 
 def pattern_terms(x: torch.Tensor, target: str, wavelength: float) -> dict[str, torch.Tensor]:
@@ -239,6 +243,7 @@ def pattern_terms(x: torch.Tensor, target: str, wavelength: float) -> dict[str, 
         t["iso"] = 1 - s["aniso"]
         t["topo"] = _gauss(s["euler_density"], 0.0, 0.25)
         t["fill"] = _window(s["fill"], 0.3, 0.7)
+        t["iso_gate"] = _window(s["aniso"], 0.0, LABYRINTH_ISO_MAX, LABYRINTH_ISO_SOFT)
     else:
         raise ValueError(target)
     return t
@@ -253,15 +258,26 @@ def pattern_score(x: torch.Tensor, target: str, wavelength: float):
     w = TARGET_WEIGHTS[target]
     shape = sum(w[k] * t[k] for k in w)
     t["shape"] = shape
-    return t["contrast_gate"] * t["spec"] * (SHAPE_FLOOR + (1 - SHAPE_FLOOR) * shape), t
+    score = t["contrast_gate"] * t["spec"] * (SHAPE_FLOOR + (1 - SHAPE_FLOOR) * shape)
+    if "iso_gate" in t:
+        score = score * t["iso_gate"]
+    return score, t
 
 
 # ------------------------------------------------------------------ French flag
+def _class_maps(labels: torch.Tensor, n_classes: int = 3) -> torch.Tensor:
+    """(N, H, W) int labels or (N, K, H, W) class probabilities -> (N, H, W, K) float."""
+    if labels.dim() == 4:
+        return labels.permute(0, 2, 3, 1).float()
+    return torch.nn.functional.one_hot(labels.long(), n_classes).float()
+
+
 def flag_terms(labels: torch.Tensor, n_classes: int = 3) -> dict[str, torch.Tensor]:
     """Score 'three contiguous bands across x, uniform along y' from a label map
-    (N, H, W) of ints in [0, n_classes). Uses only column statistics."""
-    N, H, W = labels.shape
-    onehot = torch.nn.functional.one_hot(labels.long(), n_classes).float()  # N,H,W,K
+    (N, H, W) of ints in [0, n_classes), or soft class probabilities (N, K, H, W).
+    Uses only column statistics."""
+    onehot = _class_maps(labels, n_classes)  # N,H,W,K
+    N, H, W, _ = onehot.shape
     col = onehot.mean(1)  # N, W, K: class fractions per column
     purity, major = col.max(-1)  # N, W
     frac = col.mean(1)  # N, K
@@ -290,12 +306,53 @@ def flag_terms(labels: torch.Tensor, n_classes: int = 3) -> dict[str, torch.Tens
     }
 
 
-FLAG_WEIGHTS = {"purity": 0.3, "coverage": 0.3, "band": 0.4}
+FLAG_WEIGHTS = {"purity": 0.3, "coverage": 0.3, "band": 0.4}  # v1, kept for the record
 
 
-def flag_score(labels: torch.Tensor):
+def _thirds_profile(W: int, n_classes: int = 3, device=None) -> torch.Tensor:
+    """(W, K) one-hot column profile of K equal contiguous bands."""
+    idx = torch.clamp((torch.arange(W, device=device) * n_classes) // W, max=n_classes - 1)
+    return torch.nn.functional.one_hot(idx, n_classes).float()
+
+
+def flag_profile_match(labels: torch.Tensor, n_classes: int = 3) -> torch.Tensor:
+    """Best match (over the K! orderings of the classes) between the column class
+    fractions and an ideal K-band profile: 1 - mean_x TV(col_x, ideal_x). (N,)"""
+    import itertools
+    col = _class_maps(labels, n_classes).mean(1)  # N,W,K
+    N, W = col.shape[:2]
+    ideal = _thirds_profile(W, n_classes, labels.device)
+    best = torch.zeros(N, device=labels.device)
+    for perm in itertools.permutations(range(n_classes)):
+        tv = 0.5 * (col[..., list(perm)] - ideal).abs().sum(-1).mean(-1)
+        best = torch.maximum(best, 1 - tv)
+    return best
+
+
+def flag_positional_info(labels: torch.Tensor, n_classes: int = 3) -> torch.Tensor:
+    """Mutual information between a cell's class and its column, I(class; x) / log K.
+    0 for a uniform tissue and for x-independent noise, 1 for K pure equal bands.
+    (N,)"""
+    col = _class_maps(labels, n_classes).mean(1).clamp(min=1e-9)  # N,W,K
+    p = col.mean(1)  # N,K
+    h = -(p * p.log()).sum(-1)
+    h_cond = -(col * col.log()).sum(-1).mean(-1)
+    return ((h - h_cond) / math.log(n_classes)).clamp(0, 1)
+
+
+def flag_score(labels: torch.Tensor, version: int = 2):
+    """v2 (default): score = sqrt(positional_info * profile).
+    positional_info (mutual information of class and column) is 0 for both easy
+    non-solutions - salt-and-pepper noise (v1 exploit) and a single uniform class
+    (the first v2 attempt) - and grows with any x-dependent structure; profile
+    (best column-profile match to three equal bands) adds order and contiguity.
+    Noise -> ~0, uniform -> 0, two bands -> 0.65, many thin bands -> ~0.6, flag -> 1."""
     t = flag_terms(labels)
-    return sum(FLAG_WEIGHTS[k] * t[k] for k in FLAG_WEIGHTS), t
+    if version == 1:
+        return sum(FLAG_WEIGHTS[k] * t[k] for k in FLAG_WEIGHTS), t
+    t["posinfo"] = flag_positional_info(labels)
+    t["profile"] = flag_profile_match(labels)
+    return (t["posinfo"] * t["profile"]).clamp(min=0).sqrt(), t
 
 
 # ------------------------------------------------------------------ combined

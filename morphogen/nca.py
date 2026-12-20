@@ -243,3 +243,8 @@ class NCA:
     def labels(self, s: torch.Tensor) -> torch.Tensor:
         """Argmax over the visible channels (French flag): (..., H, W) long."""
         return s[..., self.cfg.visible, :, :].argmax(-3)
+
+    def class_probs(self, s: torch.Tensor, tau: float = 0.5) -> torch.Tensor:
+        """Soft cell identity: softmax over the visible channels / tau, (..., K, H, W).
+        Used by the flag fitness so that small rule changes change the score."""
+        return torch.softmax(s[..., self.cfg.visible, :, :] / tau, dim=-3)

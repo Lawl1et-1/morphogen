@@ -1,0 +1,25 @@
+{
+  "name": "labyrinth",
+  "seed": 4,
+  "algo": "cmaes",
+  "n_params": 656,
+  "selection_fitness": 0.4198765158653259,
+  "selected_at_gen": 379,
+  "test_fitness_mean": 0.4032260775566101,
+  "test_fitness_std": 0.015337533317506313,
+  "test_terms": {
+    "spec": 0.5827540159225464,
+    "bimodality": 0.990336000919342,
+    "contrast_gate": 1.0,
+    "iso": 0.8672099113464355,
+    "topo": 0.838042676448822,
+    "fill": 1.0,
+    "shape": 0.9015451073646545,
+    "stability": 0.7752705812454224,
+    "alive": 0.8309326171875,
+    "score_T": 0.5424965620040894,
+    "score_T2": 0.5791535973548889
+  },
+  "wall_time_s": 350.71551609039307,
+  "evaluations": 12800
+}
