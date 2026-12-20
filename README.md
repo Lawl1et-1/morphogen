@@ -448,8 +448,9 @@ $env:PYTHONUTF8=1
 
 **Interactive demo.** Open [demo/index.html](demo/index.html) in a browser (no server
 needed). It runs the evolved rules and Gray-Scott side by side in JavaScript. You can paint
-damage with the mouse and change noise, fire rate and speed. English / French and dark / light switches sit in the top-right
-corner (defaults: English, dark), and the choice is remembered in the browser's localStorage.
+damage with the mouse and change noise, fire rate and speed. Below the canvases the page gives a short method summary and the key
+results table. EN | FR and Light | Dark toggles sit in the top-right corner (defaults: English,
+light); a choice the visitor makes is remembered in the browser's localStorage.
 
 ## 8. Future work
 

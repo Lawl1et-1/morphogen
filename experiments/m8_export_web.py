@@ -29,6 +29,31 @@ def best_seed(target):
     return bs
 
 
+# Seeds (of 5) that produce the target morphology. Not stored as one number in results/:
+# spots/stripes/labyrinth from the anisotropy / Euler-density checks reported in README §3.1
+# (results/runs/<t>/seeds.png); flag: no seed makes three clean bands, 4/5 make two
+# (results/m5_compare/results.json, frac_3_bands; README §3.1).
+SUCCESS = {"spots": 5, "stripes": 5, "labyrinth": 5, "flag": 0}
+
+
+def summary():
+    """Key-results table, computed from results/ (2 decimals, as in the README)."""
+    m5 = load_json(RESULTS / "m5_compare" / "results.json")
+    out = {}
+    for t in ("spots", "stripes", "labyrinth", "flag"):
+        agg = load_json(RESULTS / "runs" / t / "aggregate.json")
+        sc = np.array([v["stats_L64"]["score"] for v in m5[t]["nca"].values()])
+        out[t] = {
+            "ok": SUCCESS[t], "n": agg["n_seeds"],
+            "fit": f"{agg['test_fitness_mean']:.2f} ± {agg['test_fitness_std']:.2f}",
+            "score": f"{sc.mean():.2f} ± {sc.std():.2f}",
+            "base": f"{m5[t]['classical']['stats_L64']['score']:.2f}",
+            "p_nca": int(next(iter(m5[t]["nca"].values()))["n_params"]),
+            "p_base": int(m5[t]["classical"]["n_params"]),
+        }
+    return out
+
+
 def export():
     rules = {}
     for t in ("spots", "stripes", "labyrinth", "flag"):
@@ -54,7 +79,8 @@ def export():
     hi, lo = wolpert_thresholds(64, wp)
     wol = {"D": wp.D, "decay": wp.decay, "hi": hi, "lo": lo}
     html = TEMPLATE.replace("/*DATA*/", "const RULES = " + json.dumps(rules) + ";\nconst GS = "
-                            + json.dumps(gs) + ";\nconst WOLPERT = " + json.dumps(wol) + ";")
+                            + json.dumps(gs) + ";\nconst WOLPERT = " + json.dumps(wol) + ";\nconst SUMMARY = "
+                            + json.dumps(summary(), ensure_ascii=False) + ";")
     out = ROOT / "demo" / "index.html"
     out.parent.mkdir(exist_ok=True)
     out.write_text(html, encoding="utf-8")
@@ -63,23 +89,50 @@ def export():
 
 
 TEMPLATE = r"""<!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MORPHOGEN: evolved pattern rules vs reaction-diffusion</title>
+<script>
+  // apply a theme the visitor chose before (v2 keys: earlier test values are ignored);
+  // otherwise light, whatever the OS colour scheme
+  try { var t0 = localStorage.getItem("morphogen.v2.theme");
+        document.documentElement.dataset.theme = (t0 === "dark" || t0 === "light") ? t0 : "light"; }
+  catch (e) { document.documentElement.dataset.theme = "light"; }
+</script>
 <style>
   :root, [data-theme=light] { --bg:#f6f4ef; --ink:#1d1b18; --muted:#6b665d; --line:#d9d4c9;
           --accent:#9c3d1c; --panel:#ffffff; color-scheme:light; }
   [data-theme=dark] { --bg:#15140f; --ink:#ece8df; --muted:#a8a296; --line:#3a362f;
           --accent:#e0794d; --panel:#211f1a; color-scheme:dark; }
-  .toolbar { position:fixed; top:12px; right:14px; display:flex; gap:6px; z-index:10; }
-  .toolbar button { font:13px/1 system-ui,sans-serif; padding:7px 11px; border-radius:6px;
-                    border:1px solid var(--line); background:var(--panel); color:var(--ink);
-                    cursor:pointer; }
-  .toolbar button:hover { border-color:var(--ink); }
-  .toolbar button:focus-visible, .tabs button:focus-visible, .row button:focus-visible {
+  .toolbar { position:fixed; top:12px; right:14px; display:flex; gap:8px; z-index:10; }
+  .seg { display:inline-flex; border:1px solid var(--line); border-radius:7px; overflow:hidden;
+         background:var(--panel); }
+  .seg button { font:13px/1 system-ui,sans-serif; padding:8px 11px; border:0; margin:0;
+                background:transparent; color:var(--muted); cursor:pointer; min-height:32px; }
+  .seg button + button { border-left:1px solid var(--line); }
+  .seg button:hover { color:var(--ink); }
+  .seg button[aria-pressed=true] { background:var(--ink); color:var(--bg); font-weight:600; }
+  .seg button:focus-visible, .tabs button:focus-visible, .row button:focus-visible, a:focus-visible {
                     outline:2px solid var(--accent); outline-offset:2px; }
+  figcaption.top { margin:0 0 6px; }
+  section.info { margin-top:34px; max-width:860px; }
+  section.info h2 { font-size:20px; margin:0 0 10px; }
+  section.info h3 { font-size:15px; margin:18px 0 6px; }
+  section.info ul { margin:0; padding-left:20px; }
+  section.info li { margin:3px 0; }
+  .table-wrap { overflow-x:auto; -webkit-overflow-scrolling:touch; border:1px solid var(--line);
+                border-radius:6px; background:var(--panel); }
+  table { border-collapse:collapse; width:100%; min-width:600px; font-size:14px; }
+  th, td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { font-weight:600; color:var(--muted); font-size:13px; }
+  tr:last-child td, tr:last-child th { border-bottom:0; }
+  tbody th[scope=row] { position:sticky; left:0; background:var(--panel); color:var(--ink); }
+  td.num { font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .fine { font-size:13px; color:var(--muted); margin:8px 0 0; }
+  a { color:var(--accent); }
+  .more { margin-top:22px; font-size:15px; }
   * { box-sizing:border-box; }
   body { margin:0; background:var(--bg); color:var(--ink);
          font:15px/1.5 "Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif; }
@@ -107,21 +160,30 @@ TEMPLATE = r"""<!DOCTYPE html>
                 background:transparent; color:var(--ink); border-radius:4px; cursor:pointer; }
   .row button:hover { background:var(--ink); color:var(--bg); }
   .note { font-size:13px; color:var(--muted); max-width:760px; }
-  @media (max-width:700px) { .panels { grid-template-columns:1fr; } }
+  @media (max-width:700px) {
+    .panels { grid-template-columns:1fr; }
+    .toolbar { position:absolute; top:10px; right:10px; }
+    main { padding-top:58px; }
+    h1 { font-size:24px; }
+  }
 </style>
 </head>
 <body>
 <div class="toolbar">
-  <button id="langBtn" type="button"></button>
-  <button id="themeBtn" type="button"></button>
+  <div class="seg" role="group" id="langSeg">
+    <button type="button" data-lang="en" lang="en">EN</button><button type="button" data-lang="fr" lang="fr">FR</button>
+  </div>
+  <div class="seg" role="group" id="themeSeg">
+    <button type="button" data-theme-choice="light"></button><button type="button" data-theme-choice="dark"></button>
+  </div>
 </div>
 <main>
   <h1>MORPHOGEN</h1>
   <p class="lede" data-i18n="lede"></p>
   <div class="tabs" id="tabs"></div>
   <div class="panels">
-    <figure><canvas id="nca"></canvas><figcaption id="capN"></figcaption></figure>
-    <figure><canvas id="ref"></canvas><figcaption id="capR"></figcaption></figure>
+    <figure><figcaption class="top" id="capN"></figcaption><canvas id="nca"></canvas></figure>
+    <figure><figcaption class="top" id="capR"></figcaption><canvas id="ref"></canvas></figure>
   </div>
   <div class="controls">
     <label><span data-i18n="speed"></span> <span class="v" id="spV"></span>
@@ -138,6 +200,25 @@ TEMPLATE = r"""<!DOCTYPE html>
     </div>
   </div>
   <p class="note" data-i18n="note"></p>
+
+  <section class="info" id="method">
+    <h2 data-i18n="methodH"></h2>
+    <ul data-i18n="methodL"></ul>
+  </section>
+
+  <section class="info" id="results">
+    <h2 data-i18n="resultsH"></h2>
+    <div class="table-wrap"><table>
+      <thead><tr id="resHead"></tr></thead>
+      <tbody id="resBody"></tbody>
+    </table></div>
+    <p class="fine" data-i18n="tableNote"></p>
+    <h3 data-i18n="mechH"></h3>
+    <ul data-i18n="mechL"></ul>
+    <h3 data-i18n="ablH"></h3>
+    <ul data-i18n="ablL"></ul>
+    <p class="more"><a href="../README.md" data-i18n="more"></a></p>
+  </section>
 </main>
 <script>
 /*DATA*/
@@ -148,30 +229,52 @@ const I18N = {
     speed: "Speed (steps per frame)", noise: "Noise added every step", brush: "Brush radius (damage)",
     fire: "NCA fire rate (fraction of cells updated per step)",
     play: "Play", pause: "Pause", reset: "New random start", cut: "Erase centre",
-    note: "The NCA runs exactly the evolved parameters (8 channels, 3×3 perception through identity / Sobel / Laplacian filters, a 16-unit MLP, stochastic updates). The classical model runs many explicit Euler steps per NCA step so both form patterns in a similar time. Noise is scaled to each model's state range. Numbers and methods: see the README.",
+    note: "The NCA runs exactly the evolved parameters (8 channels, 3×3 perception through identity / Sobel / Laplacian filters, a 16-unit MLP, stochastic updates). The classical model runs many explicit Euler steps per NCA step so both form patterns in a similar time. Noise is scaled to each model's state range.",
     targets: { spots: "spots", stripes: "stripes", labyrinth: "labyrinth", flag: "flag" },
     evolved: "Evolved NCA", seed: "seed", params: "parameters", fitness: "test fitness",
     wolpert: "Wolpert gradient + 2 thresholds", aniso: "anisotropic diffusion",
-    langBtn: "FR", langLabel: "Passer en français", themeDark: "Dark", themeLight: "Light",
-    themeLabel: t => t === "dark" ? "Switch to light theme" : "Switch to dark theme" },
+    langGroup: "Language", themeGroup: "Theme", light: "Light", dark: "Dark",
+    methodH: "Method",
+    methodL: "<li>A 2D grid of cells, each with an internal state vector (8 channels), that communicate only with their 3×3 neighbours.</li><li>One small neural update rule (656 parameters) shared by all cells, applied through a random update mask (half the cells per step).</li><li>The rule is found by neuroevolution (CMA-ES): no hand-designed rule and no backpropagation.</li><li>The fitness uses pattern statistics only (Fourier spectrum around the target wavelength, morphology and connectivity via the Euler number, anisotropy, stability, survival; for the flag, positional information and band widths), never a pixel-by-pixel match.</li><li>Baselines: Gray-Scott reaction-diffusion (4 parameters, 5 for oriented stripes) and Wolpert's positional gradient for the flag (4 parameters).</li>",
+    resultsH: "Key results",
+    th: ["Target", "Seeds that succeed", "Evolved test fitness", "Pattern score: evolved", "Pattern score: baseline", "Parameters: evolved / baseline"],
+    flagOk: "0 / 5 (three clean bands); 4 / 5 make two bands",
+    tableNote: "5 seeds per target, mean ± std. Test fitness: the training objective on 16 unseen initial conditions. Pattern score: the same snapshot statistics applied to both models after each one's formation time (0 to 1; baseline = Gray-Scott, or Wolpert for the flag).",
+    mechH: "How the evolved rules work",
+    mechL: "<li>The Laplacian is the main input: removing it destroys every pattern.</li><li>Diffusion plus reaction explains only 41–70 % of the update, against more than 96 % for Gray-Scott: the rules are not reaction-diffusion in the strict sense.</li><li>The symmetry is broken by the random update order, not by a Turing instability: the uniform state is unstable even to uniform perturbations, linear theory predicts the wrong wavelength (≈1.6 px against 10.8–13.5 px observed), and patterns still form from an exactly uniform start.</li>",
+    ablH: "Ablations (spots, 5 seeds each, equal budget)",
+    ablL: "<li>Synchronous updates: 0 of 5 seeds make spots; all five make stripes instead.</li><li>Population 64 × 200 generations (0.41 ± 0.02) beats 16 × 800 (0.29 ± 0.06) at the same budget.</li><li>OpenAI-ES (0.42 ± 0.09) is about level with CMA-ES (0.40 ± 0.04); both beat the GA (0.34 ± 0.02).</li>",
+    more: "Full details, methods and reproducible code: README on GitHub" },
   fr: { title: "MORPHOGEN : règles de motifs évoluées vs réaction-diffusion",
     lede: "À gauche : une règle de mise à jour locale <em>découverte</em> par neuroévolution (CMA-ES) à partir des seules statistiques du motif. À droite : le modèle classique (réaction-diffusion de Gray-Scott, ou gradient positionnel de Wolpert pour le drapeau). Cliquez ou faites glisser sur l'un des deux canevas pour effacer du tissu et le regarder repousser.",
     speed: "Vitesse (pas par image)", noise: "Bruit ajouté à chaque pas", brush: "Rayon du pinceau (dégâts)",
     fire: "Taux de mise à jour de l'ACN (fraction des cellules mises à jour par pas)",
     play: "Lecture", pause: "Pause", reset: "Nouveau départ aléatoire", cut: "Effacer le centre",
-    note: "L'ACN (automate cellulaire neuronal) exécute exactement les paramètres évolués : 8 canaux, perception 3×3 par filtres identité / Sobel / laplacien, un MLP de 16 unités, mises à jour stochastiques. Le modèle classique exécute plusieurs pas d'Euler explicites par pas de l'ACN, pour que les deux forment leur motif en un temps comparable. Le bruit est adapté à l'échelle de chaque modèle. Chiffres et méthodes : voir le README.",
+    note: "L'ACN (automate cellulaire neuronal) exécute exactement les paramètres évolués : 8 canaux, perception 3×3 par filtres identité / Sobel / laplacien, un MLP de 16 unités, mises à jour stochastiques. Le modèle classique exécute plusieurs pas d'Euler explicites par pas de l'ACN, pour que les deux forment leur motif en un temps comparable. Le bruit est adapté à l'échelle de chaque modèle.",
     targets: { spots: "taches", stripes: "rayures", labyrinth: "labyrinthe", flag: "drapeau" },
     evolved: "ACN évolué", seed: "graine", params: "paramètres", fitness: "fitness de test",
     wolpert: "Gradient de Wolpert + 2 seuils", aniso: "diffusion anisotrope",
-    langBtn: "EN", langLabel: "Switch to English", themeDark: "Sombre", themeLight: "Clair",
-    themeLabel: t => t === "dark" ? "Passer au thème clair" : "Passer au thème sombre" },
+    langGroup: "Langue", themeGroup: "Thème", light: "Clair", dark: "Sombre",
+    methodH: "Méthode",
+    methodL: "<li>Une grille 2D de cellules, chacune avec un vecteur d'état interne (8 canaux), qui ne communiquent qu'avec leurs 3×3 voisines.</li><li>Une seule petite règle de mise à jour neuronale (656 paramètres), partagée par toutes les cellules et appliquée à travers un masque aléatoire (la moitié des cellules à chaque pas).</li><li>La règle est trouvée par neuroévolution (CMA-ES) : aucune règle écrite à la main, aucune rétropropagation.</li><li>La fitness n'utilise que des statistiques du motif (spectre de Fourier autour de la longueur d'onde cible, morphologie et connexité via le nombre d'Euler, anisotropie, stabilité, survie ; pour le drapeau, information positionnelle et largeur des bandes), jamais une comparaison pixel par pixel.</li><li>Références : réaction-diffusion de Gray-Scott (4 paramètres, 5 pour les rayures orientées) et gradient positionnel de Wolpert pour le drapeau (4 paramètres).</li>",
+    resultsH: "Résultats principaux",
+    th: ["Cible", "Graines réussies", "Fitness de test (évolué)", "Score du motif : évolué", "Score du motif : référence", "Paramètres : évolué / référence"],
+    flagOk: "0 / 5 (trois bandes nettes) ; 4 / 5 font deux bandes",
+    tableNote: "5 graines par cible, moyenne ± écart-type. Fitness de test : l'objectif d'entraînement sur 16 conditions initiales jamais vues. Score du motif : les mêmes statistiques instantanées appliquées aux deux modèles après leur propre temps de formation (de 0 à 1 ; référence = Gray-Scott, ou Wolpert pour le drapeau).",
+    mechH: "Comment fonctionnent les règles évoluées",
+    mechL: "<li>Le laplacien est l'entrée principale : le supprimer détruit tous les motifs.</li><li>Diffusion plus réaction n'explique que 41 à 70 % de la mise à jour, contre plus de 96 % pour Gray-Scott : ce n'est pas de la réaction-diffusion au sens strict.</li><li>La symétrie est brisée par l'ordre aléatoire des mises à jour, pas par une instabilité de Turing : l'état uniforme est instable même face à une perturbation uniforme, la théorie linéaire prédit une mauvaise longueur d'onde (≈1,6 px contre 10,8 à 13,5 px observés), et les motifs se forment même à partir d'un état exactement uniforme.</li>",
+    ablH: "Ablations (taches, 5 graines chacune, budget égal)",
+    ablL: "<li>Mises à jour synchrones : aucune des 5 graines ne produit de taches ; les cinq font des rayures.</li><li>Population 64 × 200 générations (0,41 ± 0,02) bat 16 × 800 (0,29 ± 0,06) à budget égal.</li><li>OpenAI-ES (0,42 ± 0,09) fait à peu près jeu égal avec CMA-ES (0,40 ± 0,04) ; les deux battent l'algorithme génétique (0,34 ± 0,02).</li>",
+    more: "Tous les détails, les méthodes et le code reproductible : README sur GitHub" },
 };
 function stored(key, allowed, fallback){
   try { const v = localStorage.getItem(key); return allowed.includes(v) ? v : fallback; }
   catch (e) { return fallback; } }
 function store(key, v){ try { localStorage.setItem(key, v); } catch (e) {} }
-let lang = stored("morphogen.lang", ["en", "fr"], "en");
-let theme = stored("morphogen.theme", ["dark", "light"], "dark");
+// v2 keys: values stored by earlier versions of this page are ignored
+const LANG_KEY = "morphogen.v2.lang", THEME_KEY = "morphogen.v2.theme";
+let lang = stored(LANG_KEY, ["en", "fr"], "en");       // default: English
+let theme = stored(THEME_KEY, ["light", "dark"], "light"); // default: light
 const T = () => I18N[lang];
 const LAP = [0.25,0.5,0.25, 0.5,-3,0.5, 0.25,0.5,0.25];
 const SX = [-1,0,1,-2,0,2,-1,0,1].map(v=>v/8), SY = [-1,-2,-1,0,0,0,1,2,1].map(v=>v/8);
@@ -267,31 +370,32 @@ function setup(t){ target=t; const r=RULES[t];
   imgA=xA.createImageData(r.W,r.H); imgB=xB.createImageData(r.W,r.H);
   captions();
   document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed', b.dataset.t===t)); }
-function fx(v){ return lang==='fr' ? String(v).replace('.', ',') : String(v); }
+function fx(v){ return lang==='fr' ? String(v).replace(/(\d)\.(\d)/g, '$1,$2') : String(v); }
 function captions(){ const t=target, r=RULES[t], L=T();
   $('capN').innerHTML=`<b>${L.evolved}</b> (${L.targets[t]}, ${L.seed} ${r.seed}, 656 ${L.params}, ${L.fitness} ${fx(r.fitness.toFixed(2))})`;
   $('capR').innerHTML= t==='flag' ? `<b>${L.wolpert}</b> (4 ${L.params})`
     : `<b>Gray-Scott</b> F=${fx(GS[t].F)}, k=${fx(GS[t].k)}${GS[t].ax_u!==1?', '+L.aniso:''} (${GS[t].ax_u!==1?5:4} ${L.params})`; }
 for(const t of Object.keys(RULES)){ const b=document.createElement('button'); b.dataset.t=t;
   b.onclick=()=>setup(t); $('tabs').appendChild(b); }
+function table(){ const L=T(), cell=v=>fx(v);
+  $('resHead').innerHTML = L.th.map(h=>`<th scope="col">${h}</th>`).join('');
+  $('resBody').innerHTML = Object.keys(SUMMARY).map(t=>{ const r=SUMMARY[t];
+    const ok = t==='flag' ? L.flagOk : `${r.ok} / ${r.n}`;
+    return `<tr><th scope="row">${L.targets[t]}</th><td>${ok}</td><td class="num">${cell(r.fit)}</td>`
+      + `<td class="num">${cell(r.score)}</td><td class="num">${cell(r.base)}</td>`
+      + `<td class="num">${r.p_nca} / ${r.p_base}</td></tr>`; }).join(''); }
 function applyLang(){ const L=T(); document.documentElement.lang=lang; document.title=L.title;
   document.querySelectorAll('[data-i18n]').forEach(el=>{ el.innerHTML=L[el.dataset.i18n]; });
   document.querySelectorAll('#tabs button').forEach(b=>{ b.textContent=L.targets[b.dataset.t]||b.dataset.t; });
   $('play').textContent = running ? L.pause : L.play;
-  $('langBtn').textContent=L.langBtn; $('langBtn').setAttribute('aria-label', L.langLabel); $('langBtn').title=L.langLabel;
-  applyTheme(); if(A) captions(); labels(); }
-function applyTheme(){ const L=T(); document.documentElement.dataset.theme=theme;
-  $('themeBtn').textContent = theme==='dark' ? L.themeLight : L.themeDark;
-  $('themeBtn').setAttribute('aria-label', L.themeLabel(theme)); $('themeBtn').title=L.themeLabel(theme); }
-$('langBtn').onclick=()=>{ lang = lang==='en' ? 'fr' : 'en'; store('morphogen.lang', lang); applyLang(); };
-$('themeBtn').onclick=()=>{ theme = theme==='dark' ? 'light' : 'dark'; store('morphogen.theme', theme); applyTheme(); };
-function brush(canvas, model, e){ const r=canvas.getBoundingClientRect();
-  const x=(e.clientX-r.left)/r.width*canvas.width, y=(e.clientY-r.top)/r.height*canvas.height;
-  model.erase(x,y,+$('brush').value * canvas.width/96); }
-for(const [c,get] of [[cA,()=>A],[cB,()=>B]]){ let down=false;
-  c.addEventListener('pointerdown',e=>{down=true; brush(c,get(),e);});
-  c.addEventListener('pointermove',e=>{ if(down) brush(c,get(),e); });
-  window.addEventListener('pointerup',()=>down=false); }
+  $('langSeg').setAttribute('aria-label', L.langGroup); $('themeSeg').setAttribute('aria-label', L.themeGroup);
+  document.querySelectorAll('[data-lang]').forEach(b=>b.setAttribute('aria-pressed', b.dataset.lang===lang));
+  document.querySelectorAll('[data-theme-choice]').forEach(b=>{ b.textContent=L[b.dataset.themeChoice]; });
+  applyTheme(); table(); if(A) captions(); labels(); }
+function applyTheme(){ document.documentElement.dataset.theme=theme;
+  document.querySelectorAll('[data-theme-choice]').forEach(b=>b.setAttribute('aria-pressed', b.dataset.themeChoice===theme)); }
+document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{ lang=b.dataset.lang; store(LANG_KEY, lang); applyLang(); });
+document.querySelectorAll('[data-theme-choice]').forEach(b=>b.onclick=()=>{ theme=b.dataset.themeChoice; store(THEME_KEY, theme); applyTheme(); });
 $('play').onclick=()=>{ running=!running; $('play').textContent=running?T().pause:T().play; };
 $('reset').onclick=()=>{ A.reset(); B.reset(); };
 $('cut').onclick=()=>{ const r=RULES[target];
