@@ -1,0 +1,4 @@
+gen   10  best 0.039  mean 0.020  sel 0.057 (best-so-far 0.057)  sigma 0.245  14s
+gen   20  best 0.135  mean 0.053  sel 0.130 (best-so-far 0.130)  sigma 0.253  27s
+gen   30  best 0.109  mean 0.052  sel 0.108 (best-so-far 0.130)  sigma 0.253  41s
+gen   40  best 0.220  mean 0.088  sel 0.215 (best-so-far 0.215)  sigma 0.205  56s

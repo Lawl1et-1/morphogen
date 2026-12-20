@@ -29,3 +29,7 @@ gen  280  best 0.364  mean 0.344  sel 0.339 (best-so-far 0.348)  sigma 0.013  33
 gen  290  best 0.361  mean 0.341  sel 0.342 (best-so-far 0.348)  sigma 0.012  347s
 gen  300  best 0.367  mean 0.352  sel 0.356 (best-so-far 0.356)  sigma 0.012  355s
 gen  310  best 0.364  mean 0.347  sel 0.352 (best-so-far 0.356)  sigma 0.010  363s
+gen  320  best 0.360  mean 0.346  sel 0.351 (best-so-far 0.356)  sigma 0.011  375s
+gen  330  best 0.366  mean 0.345  sel 0.348 (best-so-far 0.356)  sigma 0.012  390s
+gen  340  best 0.365  mean 0.347  sel 0.360 (best-so-far 0.360)  sigma 0.011  404s
+gen  350  best 0.368  mean 0.349  sel 0.358 (best-so-far 0.360)  sigma 0.010  418s
