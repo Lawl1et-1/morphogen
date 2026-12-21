@@ -86,3 +86,16 @@ def test_has_three_bands():
     sliver[:, :, :38], sliver[:, :, 38:40], sliver[:, :, 40:] = 0, 1, 2
     x = torch.cat([_bands(0, 1, 2), _bands(2, 0, 1), _bands(0, 1, 0), _bands(0, 1), sliver])
     assert has_three_bands(x).tolist() == [True, True, False, False, False]
+
+
+def test_update_json_keeps_every_concurrent_entry(tmp_path):
+    from concurrent.futures import ThreadPoolExecutor
+
+    from morphogen.utils import load_json, update_json
+    f = tmp_path / "r.json"
+    keys = [f"t{i}" for i in range(12)]
+    with ThreadPoolExecutor(6) as ex:
+        list(ex.map(lambda k: update_json(f, {k: {"v": k}}, order=keys), keys))
+    d = load_json(f)
+    assert list(d) == keys and all(d[k]["v"] == k for k in keys)
+    assert not list(tmp_path.glob("*.lock"))

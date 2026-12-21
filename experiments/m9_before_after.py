@@ -21,7 +21,7 @@ from morphogen.analysis import (EvalSpec, GSModel, NCAModel, classify_morphology
                                 normalised_radial_spectrum, permutation_p, score_images,
                                 spectrum_similarity)
 from morphogen.runs import load_run
-from morphogen.utils import RESULTS, get_device, load_json, save_json, seed_everything
+from morphogen.utils import RESULTS, get_device, load_json, save_json, seed_everything, update_json
 
 OUT = RESULTS / "m9_before_after"
 # target -> {run name: label}; the first entry is the reference ("before")
@@ -133,8 +133,7 @@ def main():
             x = m.image(formed(m, EvalSpec(size=64, n=16)))
             gs_spec = {"smooth": normalised_radial_spectrum(x),
                        "binarised": normalised_radial_spectrum((x > 0.5).float())}
-        old = res.get(t, {})
-        res[t] = {}
+        old, new = res.get(t, {}), {}
         for name, label in GROUPS[t].items():
             seeds = dict(old.get(name, {}).get("seeds", {}))
             for p in sorted((RESULTS / "runs" / name).glob("seed*")):
@@ -143,8 +142,8 @@ def main():
                     r = seeds[p.name[4:]]
                     print(t, name, p.name, {k: (round(v, 3) if isinstance(v, float) else v) for k, v in r.items()}, flush=True)
             if seeds:
-                res[t][name] = {"label": label, "seeds": seeds}
-        save_json(res, f, digits=5)
+                new[name] = {"label": label, "seeds": seeds}
+        res = update_json(f, {t: new}, order=GROUPS, digits=5)
     md, tests = tables(res)
     save_json(tests, OUT / "tests.json", digits=4)
     (OUT / "table.md").write_text(md + "\n", encoding="utf-8")

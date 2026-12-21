@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import os
 import random
+import time
 from pathlib import Path
 
 import numpy as np
@@ -110,3 +111,27 @@ def save_json(obj, path: str | Path, compact: bool = False, digits: int | None =
 def load_json(path: str | Path):
     with open(path) as f:
         return json.load(f)
+
+
+def update_json(path: str | Path, entries: dict, order=(), **kw) -> dict:
+    """Merge `entries` into a JSON dict on disk and return the merged dict. A lock file makes
+    this safe when one process per target writes to the same file. `order`: keys to put first."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    lock = path.with_name(path.name + ".lock")
+    for _ in range(600):
+        try:
+            os.close(os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY))
+            break
+        except (FileExistsError, PermissionError):  # Windows: PermissionError while it is being deleted
+            time.sleep(0.05)
+    else:
+        raise TimeoutError(f"{lock} is still there; delete it if no other run is active")
+    try:
+        data = load_json(path) if path.exists() else {}
+        data.update(entries)
+        data = {**{k: data[k] for k in order if k in data}, **data}
+        save_json(data, path, **kw)
+        return load_json(path)
+    finally:
+        os.remove(lock)

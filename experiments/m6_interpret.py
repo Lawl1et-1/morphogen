@@ -25,9 +25,10 @@ from morphogen.interpret import (ablate_filters, collect_samples, dispersion, fi
                                  find_fixed_points, fit_family, function_class_r2, gs_dispersion,
                                  gs_fixed_points, homogeneous_attractor, participation_ratio)
 from morphogen.runs import load_run
-from morphogen.utils import RESULTS, get_device, load_json, save_json, seed_everything
+from morphogen.utils import RESULTS, get_device, load_json, seed_everything, update_json
 
 OUT = RESULTS / "m6_interpret"
+ORDER = ("gray_scott", "spots", "stripes", "labyrinth", "flag")
 CLASSES = ("R", "RD", "RDnl", "ISO", "FULL")
 NOISE_AMPS = (0.0, 1e-3, 1e-2, 0.1, 0.3, 1.0)
 
@@ -316,7 +317,7 @@ def plots(allres):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--targets", nargs="*", default=["spots", "stripes", "labyrinth", "flag"])
+    ap.add_argument("--targets", nargs="*", default=list(ORDER[1:]))
     ap.add_argument("--skip-gs", action="store_true", help="reuse the stored Gray-Scott reference")
     ap.add_argument("--suffix", default="", help="analyse runs/<target><suffix>, e.g. _b600")
     ap.add_argument("--out", default=None, help="output folder under results/")
@@ -335,8 +336,11 @@ def main():
     dev = get_device()
     OUT.mkdir(parents=True, exist_ok=True)
     allres = load_json(OUT / "results.json") if (OUT / "results.json").exists() else {}
+    first = RESULTS / "m6_interpret" / "results.json"  # the reference does not depend on the rules
+    if args.skip_gs and "gray_scott" not in allres and first.exists():
+        allres = update_json(OUT / "results.json", {"gray_scott": load_json(first)["gray_scott"]}, order=ORDER)
     if not args.skip_gs or "gray_scott" not in allres:
-        allres["gray_scott"] = gs_reference(dev)
+        allres = update_json(OUT / "results.json", {"gray_scott": gs_reference(dev)}, order=ORDER)
     for t in args.targets:
         base = RESULTS / "runs" / (t + args.suffix)
         runs = {}
@@ -348,8 +352,7 @@ def main():
                       + "/".join(f"{_fc(r, k):.2f}" for k in CLASSES)
                       + f"  ablations {r['ablation_fitness']}")
         if runs:
-            allres[t] = runs
-        save_json(allres, OUT / "results.json")
+            allres = update_json(OUT / "results.json", {t: runs}, order=ORDER)
     md = summarise(allres)
     (OUT / "summary.md").write_text(md + "\n", encoding="utf-8")
     plots(allres)

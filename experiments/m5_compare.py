@@ -20,11 +20,12 @@ from morphogen.analysis import (EvalSpec, GSModel, NCAModel, WolpertModel, damag
                                 formed, long_run_test, normalised_radial_spectrum,
                                 perturb_test, score_images, spectrum_similarity)
 from morphogen.runs import load_run
-from morphogen.utils import RESULTS, get_device, load_json, save_json, seed_everything
+from morphogen.utils import RESULTS, get_device, load_json, seed_everything, update_json
 from morphogen.viz import (hstack_frames, label_frame, labels_to_rgb, montage, save_gif, to_rgb,
                            upscale)
 
 OUT = RESULTS / "m5_compare"
+TARGETS = ("spots", "stripes", "labyrinth", "flag")
 
 
 def rgb(model, img):
@@ -102,7 +103,7 @@ def emergence_side_by_side(models, target, path):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--targets", nargs="*", default=["spots", "stripes", "labyrinth", "flag"])
+    ap.add_argument("--targets", nargs="*", default=list(TARGETS))
     ap.add_argument("--suffix", default="", help="analyse runs/<target><suffix>, e.g. _b600")
     ap.add_argument("--out", default=None, help="output folder under results/")
     ap.add_argument("--quick", action="store_true")
@@ -147,8 +148,7 @@ def main():
             if r["stats_L64"]["score"] > best_score:
                 best_seed, best_score = sd, r["stats_L64"]["score"]
         res_t["best_seed"] = best_seed
-        allres[target] = res_t
-        save_json(allres, OUT / "results.json")
+        allres = update_json(OUT / "results.json", {target: res_t}, order=TARGETS)
         # visuals: best NCA seed vs classical
         bm = nca_models[best_seed]
         bm.name = "evolved NCA"
