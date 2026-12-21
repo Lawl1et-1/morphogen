@@ -1,0 +1,25 @@
+{
+  "name": "pilot_oes_v3",
+  "seed": 100,
+  "algo": "openai_es",
+  "n_params": 656,
+  "selection_fitness": 0.375693142414093,
+  "selected_at_gen": 589,
+  "test_fitness_mean": 0.37591347098350525,
+  "test_fitness_std": 0.016732169315218925,
+  "test_terms": {
+    "spec": 0.5920464992523193,
+    "bimodality": 0.9612600803375244,
+    "contrast_gate": 1.0,
+    "iso": 0.9019490480422974,
+    "topo": 0.9649991989135742,
+    "fill": 1.0,
+    "shape": 0.951858639717102,
+    "stability": 0.5489084720611572,
+    "alive": 0.8744945526123047,
+    "score_T": 0.5720369815826416,
+    "score_T2": 0.6064768433570862
+  },
+  "wall_time_s": 3989.7582795619965,
+  "evaluations": 38400
+}

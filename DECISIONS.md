@@ -237,3 +237,9 @@ reported result depends on this test; M1/M5 numbers were computed separately on 
   run continues with the same result as an uninterrupted one (unit-tested for all three
   optimisers). `cma` needed a fix: a restored optimiser keeps a private copy of numpy's global
   random generator, so its samples differed from the second generation on.
+- **Pilot result** (fitness on the 32 validation inits, seeds 100 / 101; mean of v2 and v3):
+  OpenAI-ES v3 **0.469** (0.37 / 0.56), CMA-ES v2 0.460 (0.43 / 0.49), CMA-ES v3 0.447 (0.43 / 0.46).
+  The fixed rule selects OpenAI-ES v3. The margin (0.009) is far smaller than the spread between
+  its two seeds, so this is a choice, not evidence that it is better. Two things did not help:
+  v3 alone did not improve CMA-ES, and CMA-ES v3 had stopped moving by generation 400 (step size
+  0.007), so its result is not limited by the number of generations.

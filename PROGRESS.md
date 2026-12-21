@@ -59,8 +59,8 @@ Prefix: `$env:PYTHONUTF8=1; .venv\Scripts\python -u`.
 | step | command | status |
 |---|---|---|
 | Fair baseline, fitness v3 checks | `experiments\m9_fair_baseline.py` | DONE |
-| Pilot (3 arms, seeds 100 101) | `experiments\m9_budget.py run --arm <cma_v2/cma_v3/oes_v3> --seeds 100 101`, then `choose` | running |
-| Winner on 3 targets, 5 seeds | `experiments\m9_budget.py final --targets <t>`, then `aggregate` | todo |
+| Pilot (3 arms, seeds 100 101) | `experiments\m9_budget.py run --arm <cma_v2/cma_v3/oes_v3> --seeds 100 101`, then `choose` | DONE: OpenAI-ES v3 (0.469 / 0.460 / 0.447) |
+| Winner on 3 targets, 5 seeds | `experiments\m9_budget.py final --targets <t> --seeds <s>` (finished seeds are skipped, interrupted ones continue from their checkpoint), then `aggregate` | running |
 | Backprop baseline, 3 seeds | `experiments\m10_backprop.py --seeds 0 1 2` | todo |
 | Flag v3 pilot, 2 seeds | `configs\flag_v3.yaml` | todo |
 | M5 / M6 on the new rules | `experiments\m5_compare.py --suffix _b600 --out m5_compare_b600`, same for m6 | todo |
