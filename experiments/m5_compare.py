@@ -103,14 +103,19 @@ def emergence_side_by_side(models, target, path):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--targets", nargs="*", default=["spots", "stripes", "labyrinth", "flag"])
+    ap.add_argument("--suffix", default="", help="analyse runs/<target><suffix>, e.g. _b600")
+    ap.add_argument("--out", default=None, help="output folder under results/")
     ap.add_argument("--quick", action="store_true")
     args = ap.parse_args()
+    if args.out:
+        global OUT
+        OUT = RESULTS / args.out
     seed_everything(0)
     dev = get_device()
     OUT.mkdir(parents=True, exist_ok=True)
     allres = load_json(OUT / "results.json") if (OUT / "results.json").exists() else {}
     for target in args.targets:
-        base = RESULTS / "runs" / target
+        base = RESULTS / "runs" / (target + args.suffix)
         seeds = sorted(int(p.name[4:]) for p in base.glob("seed*") if (p / "summary.json").exists())
         if not seeds:
             print(f"no runs for {target}")

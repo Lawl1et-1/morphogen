@@ -50,3 +50,18 @@ Environment: `.venv` (torch 2.6.0+cu124). Recreate with
 - Demo: method and key-results sections, EN | FR and Light | Dark toggles (English + light by default).
 - Fresh-venv install from requirements.txt and a clean clone checked; one Gray-Scott test made
   device-independent (DECISIONS.md); 38 tests pass on CPU-only and CUDA installs.
+
+## Improvement pass M9 / M10 (started 2026-12-21)
+
+Every step skips finished work, so after an interruption rerun the same command.
+Prefix: `$env:PYTHONUTF8=1; .venv\Scripts\python -u`.
+
+| step | command | status |
+|---|---|---|
+| Fair baseline, fitness v3 checks | `experiments\m9_fair_baseline.py` | DONE |
+| Pilot (3 arms, seeds 100 101) | `experiments\m9_budget.py run --arm <cma_v2/cma_v3/oes_v3> --seeds 100 101`, then `choose` | running |
+| Winner on 3 targets, 5 seeds | `experiments\m9_budget.py final --targets <t>`, then `aggregate` | todo |
+| Backprop baseline, 3 seeds | `experiments\m10_backprop.py --seeds 0 1 2` | todo |
+| Flag v3 pilot, 2 seeds | `configs\flag_v3.yaml` | todo |
+| M5 / M6 on the new rules | `experiments\m5_compare.py --suffix _b600 --out m5_compare_b600`, same for m6 | todo |
+| README, demo, FINAL_SUMMARY, push | | todo |

@@ -77,8 +77,16 @@ def run_one(cfg: dict, seed: int, root: Path | None = None, force: bool = False,
             lf.flush()
             log(f"[{cfg['name']} s{seed}] {msg}")
 
-        best, hist = evolve(task, evo, log=_log)
-    wall = time.time() - t0
+        x0 = None
+        if cfg.get("warm_start"):  # start from the rule of the same seed of an earlier run
+            x0 = np.load(RESULTS / "runs" / cfg["warm_start"] / f"seed{seed}" / "best.npz")["theta"]
+        best, hist = evolve(task, evo, log=_log, x0=x0)
+    return save_result(cfg, seed, out, nca, task, best, hist, time.time() - t0, evo.algo,
+                       evo.popsize * evo.generations, log)
+
+
+def save_result(cfg, seed, out, nca, task, best, hist, wall, algo, evaluations, log=print) -> dict:
+    """Test the selected rule on the held-out test inits and write the run directory."""
     theta = best["theta"]
     np.savez(out / "best.npz", theta=theta)
     save_json(hist, out / "history.json", compact=True, digits=5)
@@ -93,11 +101,11 @@ def run_one(cfg: dict, seed: int, root: Path | None = None, force: bool = False,
                               caption=f"{cfg['name']} s{seed}")
     save_gif(frames, out / "emergence.gif", fps=15)
     summary = {
-        "name": cfg["name"], "seed": seed, "algo": evo.algo, "n_params": nca.n_params,
+        "name": cfg["name"], "seed": seed, "algo": algo, "n_params": nca.n_params,
         "selection_fitness": best["fitness"], "selected_at_gen": best["gen"],
         "test_fitness_mean": test["fitness_mean"], "test_fitness_std": test["fitness_std"],
         "test_terms": test["terms"], "wall_time_s": wall,
-        "evaluations": evo.popsize * evo.generations,
+        "evaluations": evaluations,
     }
     save_json(summary, out / "summary.json")
     log(f"[{cfg['name']} s{seed}] done: test {test['fitness_mean']:.3f} ± {test['fitness_std']:.3f}"

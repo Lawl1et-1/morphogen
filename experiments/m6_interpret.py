@@ -102,6 +102,7 @@ def gs_reference(dev):
 
 def analyse_rule(path, dev):
     cfg, nca, task, theta = load_run(path, dev)
+    task.cfg.fitness_version = 2  # same metric for old and new rules, whatever trained them
     C = nca.cfg.channels
     flag = task.cfg.target == "flag"
     res = {"seed": cfg["seed"], "target": cfg["task"]["target"]}
@@ -317,8 +318,13 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--targets", nargs="*", default=["spots", "stripes", "labyrinth", "flag"])
     ap.add_argument("--skip-gs", action="store_true", help="reuse the stored Gray-Scott reference")
+    ap.add_argument("--suffix", default="", help="analyse runs/<target><suffix>, e.g. _b600")
+    ap.add_argument("--out", default=None, help="output folder under results/")
     ap.add_argument("--summary-only", action="store_true")
     args = ap.parse_args()
+    if args.out:
+        global OUT
+        OUT = RESULTS / args.out
     if args.summary_only:
         allres = load_json(OUT / "results.json")
         (OUT / "summary.md").write_text(summarise(allres) + "\n", encoding="utf-8")
@@ -332,7 +338,7 @@ def main():
     if not args.skip_gs or "gray_scott" not in allres:
         allres["gray_scott"] = gs_reference(dev)
     for t in args.targets:
-        base = RESULTS / "runs" / t
+        base = RESULTS / "runs" / (t + args.suffix)
         runs = {}
         for p in sorted(base.glob("seed*")):
             if (p / "summary.json").exists():

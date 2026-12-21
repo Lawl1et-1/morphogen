@@ -168,18 +168,20 @@ class WolpertModel:
 
 
 # ======================================================================== scoring
-def score_images(img, target, wavelength=11.5):
+def score_images(img, target, wavelength=11.5, version=2):
     """Snapshot score of each image (n,) using the training statistics."""
     if target == "flag":
-        return flag_score(img)[0]
-    return pattern_score(img, target, wavelength)[0]
+        return flag_score(img, version)[0]
+    return pattern_score(img, target, wavelength, version)[0]
 
 
 def describe(img, target, wavelength=11.5) -> dict:
     """Morphology summary (means over the batch)."""
     if target == "flag":
         sc, t = flag_score(img)
-        return {"score": float(sc.mean()), "purity": float(t["purity"].mean()),
+        return {"score": float(sc.mean()),
+                "score_v3": float(score_images(img, target, version=3).mean()),
+                "min_frac": float(t["min_frac"].mean()), "purity": float(t["purity"].mean()),
                 "posinfo": float(t["posinfo"].mean()), "profile": float(t["profile"].mean()),
                 "n_segments": float(t["n_segments"].mean()),
                 "frac_3_bands": float((t["n_segments"] == 3).float().mean())}
@@ -187,6 +189,7 @@ def describe(img, target, wavelength=11.5) -> dict:
     cs = component_stats(img)
     return {
         "score": float(score_images(img, target, wavelength).mean()),
+        "score_v3": float(score_images(img, target, wavelength, 3).mean()),
         "wavelength": float(st["wavelength"].mean()), "aniso": float(st["aniso"].mean()),
         "euler_density": float(st["euler_density"].mean()), "fill": float(st["fill"].mean()),
         "bimodality": float(st["bimodality"].mean()),

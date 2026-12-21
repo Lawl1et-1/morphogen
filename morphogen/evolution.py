@@ -176,6 +176,7 @@ def evolve(task, cfg: EvoConfig, log=print, x0: np.ndarray | None = None):
     t0 = time.time()
     for g in range(cfg.generations):
         X = opt.ask()
+        task.set_progress(g / cfg.generations)
         res = task.evaluate(X, seed=int(rng.integers(2 ** 31)))
         f = res["fitness"]
         opt.tell(f)
@@ -189,6 +190,7 @@ def evolve(task, cfg: EvoConfig, log=print, x0: np.ndarray | None = None):
         hist["terms_best"].append({k: float(v[ib]) for k, v in res["terms"].items()})
         if (g + 1) % cfg.reselect_every == 0 or g == cfg.generations - 1:
             cands = np.stack([X[ib], opt.mean])
+            task.set_progress(1.0)  # select on the full fitness
             r = task.evaluate(cands, seed=sel_seed, n_init=cfg.n_select_inits)
             j = int(np.argmax(r["fitness"]))
             hist["select_gen"].append(g)
@@ -198,4 +200,5 @@ def evolve(task, cfg: EvoConfig, log=print, x0: np.ndarray | None = None):
             log(f"gen {g + 1:4d}  best {f[ib]:.3f}  mean {np.mean(f):.3f}  "
                 f"sel {r['fitness'][j]:.3f} (best-so-far {best['fitness']:.3f})  "
                 f"sigma {opt.sigma:.3f}  {time.time() - t0:.0f}s")
+    task.set_progress(1.0)
     return best, hist

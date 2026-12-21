@@ -182,3 +182,26 @@ stripe-like domain (anisotropy 0.64), and with only 3 samples that flips the mea
 expected ranking (labyrinth ≈ 0.80 vs stripes ≈ 0.62-0.66), identically on torch 2.6 and 2.16. The
 fixture now always runs on CPU (same samples on every machine) with 8 samples instead of 3. No
 reported result depends on this test; M1/M5 numbers were computed separately on more samples.
+
+## M9 — improvement pass (2026-12-21)
+- **All v1 results stay where they are.** New runs: `pilot_*`, `<target>_b600`, `flag_v3*`,
+  `backprop_spots`; new analyses go to `results/m9_*`.
+- **Fair baseline** (`experiments/m9_fair_baseline.py`, same 16 samples as M5). Binarising the
+  Gray-Scott patterns at 0.5 lowers their v2 score: spots 0.90 → 0.75, stripes 0.89 → 0.78,
+  labyrinth 0.81 → 0.72. The arrangement is unchanged; the loss is the spectral term (spots
+  0.95 → 0.75), because sharp edges put power in the harmonics. Both numbers are reported.
+- **Fitness v3 (patterns)** = v2 without bimodality, other shape weights divided by 0.8. Checks:
+  every preset ranks first on its own target, smooth and binarised; pixel noise scores
+  0.03–0.06 (v2: 0.04–0.07). v3 raises smooth GS (0.94 / 0.94 / 0.86) and leaves binarised GS
+  where it was (0.75 / 0.78 / 0.71), so it can reward smooth pigment but does not require it.
+- **Pilot rule, fixed before any pilot run**: arms CMA-ES v2, CMA-ES v3, OpenAI-ES v3 (σ=0.05,
+  lr 0.03 as in M7), spots, pop 64 × 600 generations. Each arm's rules are scored under v2 and
+  v3 on 32 initial conditions (seed 3,000,000) used neither in training, checkpoint selection
+  nor testing. The arm with the highest mean of (v2 + v3)/2 wins; averaging both metrics avoids
+  favouring the arms trained on v3. Two seeds per arm is a small sample: the pilot picks a
+  setup, it does not prove one is better.
+- **Pilot seeds are 100 and 101**, not 0 and 1: reusing pilot seeds in the final 5 would bias
+  the final mean upward, since the arm is chosen because those seeds did well.
+- **Flag v3** = v2 × min(1, smallest class fraction / 0.25). The gate fades in linearly over
+  the first half of a run warm-started from the same seed's two-band v2 rule. Checkpoint
+  selection and testing always use the full gate.

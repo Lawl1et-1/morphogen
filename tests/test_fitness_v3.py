@@ -1,0 +1,71 @@
+"""Fitness v3, the flag class-fraction gate and the differentiable fitness."""
+import pytest
+import torch
+
+from morphogen.fitness import (TARGET_WEIGHTS, TARGET_WEIGHTS_V3, euler_number, flag_score,
+                               pattern_score)
+from morphogen.nca import NCA, NCAConfig
+from morphogen.softfit import soft_euler_number, soft_pattern_score
+from morphogen.tasks import Task, TaskConfig
+
+
+def _bands(*classes, H=32, W=60):
+    idx = (torch.arange(W) * len(classes)) // W
+    return torch.tensor(classes)[idx].expand(1, H, W)
+
+
+def test_v3_weights_sum_to_one_and_drop_bimodality():
+    for t, w in TARGET_WEIGHTS_V3.items():
+        assert "bimodality" not in w and abs(sum(w.values()) - 1) < 1e-9
+        assert w["topo"] / w["fill"] == pytest.approx(
+            TARGET_WEIGHTS[t]["topo"] / TARGET_WEIGHTS[t]["fill"])
+
+
+@pytest.mark.parametrize("target", ["spots", "stripes", "labyrinth"])
+def test_v3_pixel_noise_scores_near_zero(target):
+    g = torch.Generator().manual_seed(0)
+    u = torch.rand(8, 64, 64, generator=g)
+    for x in (u, (u > 0.5).float(), (u > 0.8).float()):
+        assert pattern_score(x, target, 11.5, 3)[0].mean() < 0.1
+
+
+def test_flag_v3_gate():
+    g = torch.Generator().manual_seed(0)
+    noise = torch.randint(0, 3, (1, 32, 60), generator=g)
+    uniform, two, flag = _bands(1), _bands(0, 2), _bands(0, 1, 2)
+    s = lambda x, **k: flag_score(x, 3, **k)[0].item()  # noqa: E731
+    assert s(uniform) < 1e-3 and s(two) < 1e-3 and s(noise) < 0.2
+    assert s(flag) == pytest.approx(1.0, abs=1e-3)
+    assert s(noise) <= flag_score(noise, 2)[0].item() + 1e-6  # a gate can only lower a score
+    # strength 0 is v2, and the gate fades in monotonically
+    assert s(two, gate_strength=0.0) == pytest.approx(flag_score(two, 2)[0].item())
+    assert s(two, gate_strength=0.0) > s(two, gate_strength=0.5) > s(two)
+
+
+def test_flag_gate_schedule_ends_on_the_full_gate():
+    nca = NCA(NCAConfig(padding="cylinder", source_channel=7, visible=[0, 1, 2]))
+    task = Task(TaskConfig(target="flag", fitness_version=3, flag_gate_ramp=0.5), nca)
+    assert task.gate_strength == 1.0
+    task.set_progress(0.25)
+    assert task.gate_strength == pytest.approx(0.5)
+    task.set_progress(0.8)
+    assert task.gate_strength == 1.0
+
+
+def test_soft_euler_is_exact_on_binary_images():
+    g = torch.Generator().manual_seed(1)
+    b = (torch.rand(6, 32, 32, generator=g) > 0.6).float()
+    assert torch.allclose(soft_euler_number(b), euler_number(b))
+
+
+@pytest.mark.parametrize("target", ["spots", "stripes", "labyrinth"])
+@pytest.mark.parametrize("version", [2, 3])
+def test_soft_score_equals_hard_score_on_binary_images_and_has_gradients(target, version):
+    yy, xx = torch.meshgrid(torch.arange(64.0), torch.arange(64.0), indexing="ij")
+    k = 2 * torch.pi * 5 / 64
+    x = ((torch.cos(k * xx) + torch.cos(k * yy)) > 0.6).float()[None]
+    hard = pattern_score(x, target, 11.5, version)[0]
+    assert torch.allclose(soft_pattern_score(x, target, 11.5, version, tau=0.01), hard, atol=1e-3)
+    y = (0.2 + 0.6 * x + 0.05 * torch.sin(3 * xx)).requires_grad_()
+    soft_pattern_score(y, target, 11.5, version).sum().backward()
+    assert torch.isfinite(y.grad).all() and y.grad.abs().sum() > 0
