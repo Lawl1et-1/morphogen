@@ -22,8 +22,19 @@ import numpy as np
 import torch
 
 from morphogen.runs import build, save_result
-from morphogen.softfit import leaky_clamp01, soft_pattern_score
+from morphogen.softfit import leaky_clamp, leaky_clamp01, soft_alive, soft_pattern_score
 from morphogen.utils import RESULTS, ROOT, get_device, load_config, save_json, seed_everything
+
+
+def train_step(nca, z, prep, gen, leak=0.1):
+    """Same forward pass as NCA._step, but entries pinned at the state clamp keep a small
+    gradient. Returns the state before and after the clamp."""
+    B, PC, H, W = z.shape
+    P = prep["P"]
+    m = torch.rand(B, P, 1, H, W, generator=gen, device=z.device) < nca.cfg.fire_rate
+    ds = (nca._increment(z, prep).view(B, P, PC // P, H, W) * m).view(B, PC, H, W)
+    raw = z + nca.cfg.dt * ds
+    return raw, leaky_clamp(raw, -nca.cfg.bound, nca.cfg.bound, leak)
 
 
 def soft_fitness(nca, tc, theta, n_init, gen):
@@ -33,13 +44,14 @@ def soft_fitness(nca, tc, theta, n_init, gen):
     z = nca.to_internal(nca.init_state(P, n_init, tc.height, tc.width, generator=gen, shared=False))
     vis = []
     for t in range(1, tc.steps + tc.extra_steps + 1):
-        z = nca._step(z, prep, gen)
+        raw, z = train_step(nca, z, prep, gen)
         if t in (tc.steps, tc.steps + tc.extra_steps):
             v = nca.to_public(z, P)[:, :, nca.cfg.visible[0]]
             vis.append(leaky_clamp01(v).reshape(P * n_init, tc.height, tc.width))
     s1, s2 = (soft_pattern_score(x, tc.target, tc.wavelength, tc.fitness_version) for x in vis)
     stab = (1 - (vis[1] - vis[0]).abs().mean((-2, -1)) / 0.3).clamp(0, 1)
-    return (0.5 * (s1 + s2) * (0.4 + 0.6 * stab)).reshape(P, n_init)
+    f = (0.5 * (s1 + s2) * (0.4 + 0.6 * stab)).reshape(P, n_init)
+    return f * soft_alive(nca.to_public(raw, P), nca.cfg.bound)
 
 
 def main():

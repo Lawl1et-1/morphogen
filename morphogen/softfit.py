@@ -13,24 +13,35 @@ import torch
 from . import fitness as F
 
 
-class _LeakyClamp01(torch.autograd.Function):
-    """clamp(x, 0, 1) forward; saturated pixels keep a small gradient (`leak`) backward,
-    otherwise a rule whose pigment starts saturated gets no learning signal."""
+class _LeakyClamp(torch.autograd.Function):
+    """clamp(x, lo, hi) forward; saturated entries keep a small gradient (`leak`) backward,
+    otherwise a rule whose state saturates gets no learning signal and stays dead."""
 
     @staticmethod
-    def forward(ctx, x, leak):
-        ctx.save_for_backward((x > 0) & (x < 1))
+    def forward(ctx, x, lo, hi, leak):
+        ctx.save_for_backward((x > lo) & (x < hi))
         ctx.leak = leak
-        return x.clamp(0, 1)
+        return x.clamp(lo, hi)
 
     @staticmethod
     def backward(ctx, g):
         (inside,) = ctx.saved_tensors
-        return torch.where(inside, g, g * ctx.leak), None
+        return torch.where(inside, g, g * ctx.leak), None, None, None
+
+
+def leaky_clamp(x: torch.Tensor, lo: float, hi: float, leak: float = 0.1) -> torch.Tensor:
+    return _LeakyClamp.apply(x, lo, hi, leak)
 
 
 def leaky_clamp01(x: torch.Tensor, leak: float = 0.1) -> torch.Tensor:
-    return _LeakyClamp01.apply(x, leak)
+    return leaky_clamp(x, 0.0, 1.0, leak)
+
+
+def soft_alive(raw: torch.Tensor, bound: float, width: float = 0.5) -> torch.Tensor:
+    """1 - fraction of state entries pinned at the clamp, as a ramp: an entry counts from 0 at
+    |raw| = bound - width to 1 at |raw| >= bound. `raw` (..., C, H, W) is the state before the
+    clamp, so pinned entries still tell the rule which way to move."""
+    return 1 - leaky_clamp01((raw.abs() - (bound - width)) / width).mean((-3, -2, -1))
 
 
 def soft_euler_number(b: torch.Tensor) -> torch.Tensor:

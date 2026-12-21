@@ -215,3 +215,14 @@ reported result depends on this test; M1/M5 numbers were computed separately on 
 - **BLAS threads limited to 2 per process** for the new runs: with 8 threads and several
   processes the CMA-ES eigendecomposition took 0.6 s per generation instead of 0.05 s. Speed
   only; pilots started before this were stopped after 2 minutes and restarted from scratch.
+- **Rejected speed-up**: folding the NCA step into batched matrix products instead of grouped
+  convolutions gives the same numbers (max difference 3e-6) but is slower on this GPU
+  (23–31 ms against 16–18 ms per step under the same load). The engine is unchanged.
+- **M5 also evaluates Gray-Scott binarised at 0.5** as a full extra row (persistence, regrowth,
+  noise, bigger grids), not only its score.
+- **Backprop loss, first version was incomplete**: a 100-step check on development seed 100 gave
+  a training loss of 0.14 but a true fitness of 0.04. On the evolved spot rules the soft and the
+  true snapshot scores agree (0.54 / 0.58, 0.46 / 0.53, 0.60 / 0.62, same order), so the gap was the
+  `alive` term, which the loss ignored. Added as a ramp on the state before the clamp. The state
+  clamp now also passes 10 % of the gradient for pinned entries: at learning rate 1e-2 a rule had
+  reached a state with exactly zero gradient. The forward dynamics are unchanged (unit-tested).

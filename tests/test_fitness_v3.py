@@ -99,3 +99,39 @@ def test_update_json_keeps_every_concurrent_entry(tmp_path):
     d = load_json(f)
     assert list(d) == keys and all(d[k]["v"] == k for k in keys)
     assert not list(tmp_path.glob("*.lock"))
+
+
+def _m10():
+    import importlib.util
+
+    from morphogen.utils import ROOT
+    s = importlib.util.spec_from_file_location("m10", ROOT / "experiments" / "m10_backprop.py")
+    m = importlib.util.module_from_spec(s)
+    s.loader.exec_module(m)
+    return m
+
+
+def test_backprop_step_is_the_nca_step():
+    """Training changes the gradients only: the forward dynamics must be the evolved rules'."""
+    from morphogen.nca import NCA, NCAConfig
+    m10, nca = _m10(), NCA(NCAConfig(), "cpu")
+    th = 0.6 * torch.randn(2, nca.n_params, generator=torch.Generator().manual_seed(0))
+    prep = nca.prepare(th)
+    z = z2 = nca.to_internal(nca.init_state(2, 3, 16, 16, generator=torch.Generator().manual_seed(1)))
+    g, g2 = torch.Generator().manual_seed(2), torch.Generator().manual_seed(2)
+    for _ in range(30):
+        z = nca._step(z, prep, g)
+        raw, z2 = m10.train_step(nca, z2, prep, g2)
+    assert torch.equal(z, z2)
+    assert z.abs().max() == nca.cfg.bound and raw.abs().max() > nca.cfg.bound  # the clamp was active
+
+
+def test_soft_alive_matches_pinned_fraction_and_keeps_a_gradient():
+    from morphogen.softfit import soft_alive
+    raw = torch.zeros(1, 2, 4, 4)
+    raw[0, 0] = 6.0
+    raw.requires_grad_()
+    a = soft_alive(raw, 5.0)
+    assert float(a[0]) == pytest.approx(0.5)
+    a.sum().backward()
+    assert (raw.grad[0, 0] < 0).all() and (raw.grad[0, 1] == 0).all()
