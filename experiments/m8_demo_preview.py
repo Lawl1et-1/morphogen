@@ -24,7 +24,7 @@ L, K, GAP, BAR = 96, 2, 8, 20  # grid, pixels per cell, gap between panels, capt
 PAPER, INK = (244, 243, 238), (28, 27, 24)
 
 
-def fonts(size=10):
+def fonts(size=9):
     d = Path(matplotlib.get_data_path()) / "fonts" / "ttf"
     return ImageFont.truetype(str(d / "DejaVuSerif-Bold.ttf"), size), ImageFont.truetype(str(d / "DejaVuSerif.ttf"), size)
 
