@@ -275,7 +275,7 @@ regimes used here is not Turing either: its only uniform state (u, v) = (1, 0) i
 linearly stable, and patterns need a finite seed.
 
 **4. Symmetry breaking.** Started from exactly zero (a = 0), every pattern-target rule
-still forms its pattern. Its fitness is within 0.09 of the value at the trained amplitude
+still forms its pattern. Its fitness is within 0.10 of the value at the trained amplitude
 (0.1), across amplitudes 0 to 1. The stochastic update
 mask alone breaks the symmetry. Gray-Scott forms nothing from small uniform noise (score
 0.00 at a ≤ 0.01) and needs its seeded squares.
