@@ -1,7 +1,6 @@
 """Running, saving and re-loading evolution runs (one directory per seed)."""
 from __future__ import annotations
 
-import time
 from pathlib import Path
 
 import numpy as np
@@ -70,8 +69,10 @@ def run_one(cfg: dict, seed: int, root: Path | None = None, force: bool = False,
     nca, task = build(cfg)
     evo = EvoConfig.from_dict({**cfg["evo"], "seed": seed})
     save_json({**cfg, "seed": seed, "n_params": nca.n_params}, out / "config.json")
-    t0 = time.time()
-    with open(out / "log.txt", "w") as lf:
+    ckpt = out / "checkpoint.pkl"  # an interrupted run continues from here
+    if force:
+        ckpt.unlink(missing_ok=True)
+    with open(out / "log.txt", "a" if ckpt.exists() else "w") as lf:
         def _log(msg):
             lf.write(msg + "\n")
             lf.flush()
@@ -80,9 +81,11 @@ def run_one(cfg: dict, seed: int, root: Path | None = None, force: bool = False,
         x0 = None
         if cfg.get("warm_start"):  # start from the rule of the same seed of an earlier run
             x0 = np.load(RESULTS / "runs" / cfg["warm_start"] / f"seed{seed}" / "best.npz")["theta"]
-        best, hist = evolve(task, evo, log=_log, x0=x0)
-    return save_result(cfg, seed, out, nca, task, best, hist, time.time() - t0, evo.algo,
-                       evo.popsize * evo.generations, log)
+        best, hist = evolve(task, evo, log=_log, x0=x0, checkpoint=ckpt)
+    res = save_result(cfg, seed, out, nca, task, best, hist, hist["time"][-1], evo.algo,
+                      evo.popsize * evo.generations, log)
+    ckpt.unlink(missing_ok=True)
+    return res
 
 
 def save_result(cfg, seed, out, nca, task, best, hist, wall, algo, evaluations, log=print) -> dict:

@@ -226,3 +226,14 @@ reported result depends on this test; M1/M5 numbers were computed separately on 
   `alive` term, which the loss ignored. Added as a ramp on the state before the clamp. The state
   clamp now also passes 10 % of the gradient for pinned entries: at learning rate 1e-2 a rule had
   reached a state with exactly zero gradient. The forward dynamics are unchanged (unit-tested).
+- **Backprop learning rate**, chosen on development seed 100 (400 steps, 2 initial conditions, v3
+  loss, same starting rule): best true fitness on the selection inits 0.13 at 1e-3, 0.38 at 2e-3,
+  **0.52 at 4e-3**, 0.44 at 8e-3. The three reported seeds use 4e-3.
+- **Interruption (23:27–23:45)**: the laptop ran on battery and cut the GPU to under half its clock
+  (about 6× slower), so the pilots were paused in memory for about two minutes and resumed when it
+  was plugged in again. Results are unaffected; the wall times of those runs are not
+  representative.
+- **Checkpoints added**: `evolve` saves its complete state every 25 generations and an interrupted
+  run continues with the same result as an uninterrupted one (unit-tested for all three
+  optimisers). `cma` needed a fix: a restored optimiser keeps a private copy of numpy's global
+  random generator, so its samples differed from the second generation on.
