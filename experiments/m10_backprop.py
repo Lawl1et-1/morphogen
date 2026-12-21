@@ -54,7 +54,7 @@ def soft_fitness(nca, tc, theta, n_init, gen):
     return f * soft_alive(nca.to_public(raw, P), nca.cfg.bound)
 
 
-def main():
+def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2])
     ap.add_argument("--version", type=int, default=3)
@@ -66,12 +66,13 @@ def main():
     ap.add_argument("--select-every", type=int, default=50)
     ap.add_argument("--name", default="backprop_spots")
     ap.add_argument("--save", type=int, default=1)
-    a = ap.parse_args()
+    ap.add_argument("--stop-after", type=int, default=None, help="stop at this iteration (tests the resume)")
+    a = ap.parse_args(argv)
     dev = get_device()
     cfg = load_config(ROOT / "configs" / f"{a.target}.yaml")
     cfg["name"] = a.name
     cfg["task"]["fitness_version"] = a.version
-    cfg["backprop"] = {k: v for k, v in vars(a).items() if k not in ("seeds", "save", "name")}
+    cfg["backprop"] = {k: v for k, v in vars(a).items() if k not in ("seeds", "save", "name", "stop_after")}
     nca, task = build(cfg, dev)
     P = len(a.seeds)
     lrs = torch.tensor(a.lrs * P if len(a.lrs) == 1 else a.lrs, device=dev)[:, None]
@@ -83,8 +84,17 @@ def main():
     m, v = torch.zeros_like(theta), torch.zeros_like(theta)
     best = [{"fitness": -np.inf, "theta": None, "gen": -1} for _ in a.seeds]
     hist = [{"iter": [], "soft": [], "select_gen": [], "select_fit": [], "grad_norm": []} for _ in a.seeds]
-    t0 = time.time()
-    for it in range(1, a.iters + 1):
+    it0, t0 = 0, time.time()
+    ckpt = RESULTS / "runs" / a.name / "checkpoint.pt"  # an interrupted run continues from here
+    if a.save and ckpt.exists():
+        c = torch.load(ckpt, map_location=dev, weights_only=False)
+        if c["cfg"] != cfg or c["seeds"] != a.seeds:
+            raise ValueError(f"{ckpt} was written by another configuration; delete it to start again")
+        theta.data.copy_(c["theta"])
+        gen.set_state(c["gen"].cpu())
+        m, v, best, hist, it0, t0 = c["m"], c["v"], c["best"], c["hist"], c["it"], t0 - c["elapsed"]
+        print(f"resumed from the checkpoint at iteration {it0}", flush=True)
+    for it in range(it0 + 1, a.iters + 1):
         f = soft_fitness(nca, task.cfg, theta, a.n_init, gen).mean(1)
         (grad,) = torch.autograd.grad(-f.sum(), theta)
         with torch.no_grad():
@@ -109,6 +119,14 @@ def main():
                       + "  hard-sel " + " ".join(f"{h['select_fit'][-1]:.3f}" for h in hist)
                       + "  best " + " ".join(f"{b['fitness']:.3f}" for b in best)
                       + "  |g| " + " ".join(f"{x:.1e}" for x in gn[:, 0].tolist()), flush=True)
+            if a.save:
+                ckpt.parent.mkdir(parents=True, exist_ok=True)
+                torch.save({"cfg": cfg, "seeds": a.seeds, "theta": theta.detach(), "m": m, "v": v,
+                            "best": best, "hist": hist, "it": it, "elapsed": time.time() - t0,
+                            "gen": gen.get_state()}, str(ckpt) + ".tmp")
+                os.replace(str(ckpt) + ".tmp", ckpt)
+            if a.stop_after and it >= a.stop_after:
+                return
     if not a.save:
         return
     for i, s in enumerate(a.seeds):
@@ -118,6 +136,7 @@ def main():
         # wall time is shared by all seeds of this batched run
         save_result(cfg, s, out, nca, task, best[i], hist[i], time.time() - t0, "adam_bptt",
                     a.iters)
+    ckpt.unlink(missing_ok=True)
 
 
 if __name__ == "__main__":

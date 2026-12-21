@@ -26,4 +26,4 @@ results/m5_compare*/regeneration_reseed_*.gif
 *.pt
 *.pth
 *.ckpt
-results/runs/**/checkpoint.pkl*
+results/runs/**/checkpoint.*
