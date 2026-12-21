@@ -24,14 +24,16 @@ from morphogen.runs import load_run
 from morphogen.utils import RESULTS, get_device, load_json, save_json, seed_everything, update_json
 
 OUT = RESULTS / "m9_before_after"
+FIRST = "first rules: CMA-ES, 32 × 400, v2"
+NEW = "new rules: OpenAI-ES, 64 × 600, v3"  # setup chosen by the pilot (m9_budget.py)
 # target -> {run name: label}; the first entry is the reference ("before")
 GROUPS = {
-    "spots": {"spots": "v1: CMA-ES, 32 × 400, v2", "abl_pop_64": "CMA-ES, 64 × 200, v2",
-              "abl_algo_openai_es": "OpenAI-ES, 32 × 400, v2", "spots_b600": "new",
-              "backprop_spots": "backprop"},
-    "stripes": {"stripes": "v1: CMA-ES, 32 × 400, v2", "stripes_b600": "new"},
-    "labyrinth": {"labyrinth": "v1: CMA-ES, 32 × 400, v2", "labyrinth_b600": "new"},
-    "flag": {"flag": "v1: CMA-ES, 32 × 400, v2", "flag_v3": "flag v3 (class-fraction gate)"},
+    "spots": {"spots": FIRST, "abl_pop_64": "CMA-ES, 64 × 200, v2",
+              "abl_algo_openai_es": "OpenAI-ES, 32 × 400, v2", "spots_b600": NEW,
+              "backprop_spots": "backprop, v3"},
+    "stripes": {"stripes": FIRST, "stripes_b600": NEW},
+    "labyrinth": {"labyrinth": FIRST, "labyrinth_b600": NEW},
+    "flag": {"flag": FIRST, "flag_v3": "gated: CMA-ES, 64 × 600, v3, warm start"},
 }
 
 
@@ -104,7 +106,7 @@ def figure(res, base):
         own = base["own_target"][t]
         ax.axhline(own["smooth_v2"]["mean"], color="k", lw=1.2, label="Gray-Scott, smooth")
         ax.axhline(own["binarised_v2"]["mean"], color="k", lw=1.2, ls="--", label="Gray-Scott, binarised")
-        ax.set_xticks(range(len(res[t])), [g["label"].replace(", ", "\n") for g in res[t].values()], fontsize=7)
+        ax.set_xticks(range(len(res[t])), [g["label"].replace(": ", ":\n").replace(", ", "\n") for g in res[t].values()], fontsize=7)
         ax.set_title(t)
         ax.set_ylim(0, 1)
         ax.grid(axis="y", alpha=0.3)
@@ -141,7 +143,7 @@ def main():
                     seeds[p.name[4:]] = measure(p, t, dev, gs_spec)
                     r = seeds[p.name[4:]]
                     print(t, name, p.name, {k: (round(v, 3) if isinstance(v, float) else v) for k, v in r.items()}, flush=True)
-            if seeds:
+            if seeds:  # labels always come from GROUPS, also for rules measured earlier
                 new[name] = {"label": label, "seeds": seeds}
         res = update_json(f, {t: new}, order=GROUPS, digits=5)
     md, tests = tables(res)
