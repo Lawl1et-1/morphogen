@@ -81,12 +81,16 @@ def _src(nca, s):
 
 
 class GSModel:
-    def __init__(self, preset: str, device, T_form: int = 6000):
+    """Gray-Scott preset. `binarised`: same dynamics, but the image is thresholded at 0.5, like
+    the almost black-and-white pigment of the evolved rules (fair baseline, M9)."""
+
+    def __init__(self, preset: str, device, T_form: int = 6000, binarised: bool = False):
         self.p = GS_PRESETS[preset]
         self.device, self.T_form = device, T_form
         self.target = preset
         self.n_params = 5 if (self.p.ax_u != 1 or self.p.ax_v != 1) else 4  # F, k, Du, Dv (+aniso)
-        self.name = "Gray-Scott"
+        self.binarised = binarised
+        self.name = "Gray-Scott, binarised" if binarised else "Gray-Scott"
 
     def init(self, n, H, W, seed):
         assert H == W
@@ -104,7 +108,8 @@ class GSModel:
         return s, out
 
     def image(self, s):
-        return gray_scott_visible(s)
+        x = gray_scott_visible(s)
+        return (x > 0.5).float() if self.binarised else x
 
     def erase(self, s, y0, y1, x0, x1):
         s = s.clone()

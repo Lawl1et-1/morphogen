@@ -6,6 +6,10 @@ inits), one-shot noise perturbation, damage/regrowth, persistence (8 x T_form), 
 (128, 256 for patterns; width 96/128 for the flag), number of parameters.
 
     python experiments/m5_compare.py [--targets spots stripes labyrinth flag] [--quick]
+    python experiments/m5_compare.py --suffix _b600 --out m5_compare_b600   # new rules
+
+Gray-Scott is evaluated twice: smooth, and thresholded at 0.5 (the evolved pigment is almost
+black and white). Several targets can run in parallel, one process per target.
 """
 from __future__ import annotations
 
@@ -129,6 +133,12 @@ def main():
         print(f"[{target}] classical score {r['stats_L64']['score']:.3f} window before "
               f"{d['window_before']:.2f} rest x1 {d['rest_window_x1']:.2f} t80 {d['rest_t80']}"
               f" reseed x1 {d['reseed_window_x1']:.2f}")
+        if target != "flag":
+            r, _, _ = evaluate_model(GSModel(target, dev, binarised=True), target, args.quick)
+            r["spectrum_similarity_to_classical"] = spectrum_similarity(
+                np.array(r["spectrum"]), np.array(res_t["classical"]["spectrum"]))
+            res_t["classical_binarised"] = r
+            print(f"[{target}] classical, binarised: score {r['stats_L64']['score']:.3f}")
         best_seed, best_score, nca_models = None, -1, {}
         for sd in seeds:
             cfg, nca, task, theta = load_run(base / f"seed{sd}", dev)
@@ -139,6 +149,8 @@ def main():
             if target != "flag":
                 r["spectrum_similarity_to_classical"] = spectrum_similarity(
                     np.array(r["spectrum"]), np.array(res_t["classical"]["spectrum"]))
+                r["spectrum_similarity_to_binarised"] = spectrum_similarity(
+                    np.array(r["spectrum"]), np.array(res_t["classical_binarised"]["spectrum"]))
             res_t["nca"][str(sd)] = r
             nca_models[sd] = m
             d = r["damage"]
@@ -205,7 +217,11 @@ def make_tables(allres):
         r1 = row(c["name"], [c], c["n_params"])
         r1[5] = "1 (ref)" if target != "flag" else "–"
         r2 = row(f"NCA ({len(ncas)} seeds)", ncas, ncas[0]["n_params"])
-        for r in (r1, r2):
+        rows = [r1, r2]
+        if "classical_binarised" in rt:
+            b = rt["classical_binarised"]
+            rows.insert(1, row(b["name"], [b], b["n_params"]))
+        for r in rows:
             lines.append("| " + " | ".join(r) + " |")
             rows_png.append(r)
     md = "\n".join(lines)

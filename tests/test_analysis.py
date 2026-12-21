@@ -33,3 +33,10 @@ def test_model_wrappers_shapes():
     assert g.image(s).shape == (2, 16, 16)
     e = g.erase(s, 0, 8, 0, 8)
     assert torch.all(e[:, 0, :8, :8] == 1) and torch.all(e[:, 1, :8, :8] == 0)
+
+
+def test_binarised_gray_scott_only_changes_the_image():
+    a, b = GSModel("spots", "cpu", T_form=10), GSModel("spots", "cpu", T_form=10, binarised=True)
+    s = a.init(1, 32, 32, 0)
+    assert torch.equal(b.image(s), (a.image(s) > 0.5).float())
+    assert torch.equal(a.run(a.init(1, 32, 32, 0), 10), b.run(b.init(1, 32, 32, 0), 10))
