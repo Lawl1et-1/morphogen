@@ -1,0 +1,38 @@
+{
+  "spots: abl_pop_64 vs spots": {
+    "fitness_v2": {
+      "diff": 0.0125,
+      "p": 0.5794
+    },
+    "fitness_v3": {
+      "diff": 0.0126,
+      "p": 0.5714
+    },
+    "score_v2": {
+      "diff": 0.0086,
+      "p": 0.6349
+    },
+    "score_v3": {
+      "diff": 0.0099,
+      "p": 0.6032
+    }
+  },
+  "spots: abl_algo_openai_es vs spots": {
+    "fitness_v2": {
+      "diff": 0.0213,
+      "p": 0.6111
+    },
+    "fitness_v3": {
+      "diff": 0.0207,
+      "p": 0.6508
+    },
+    "score_v2": {
+      "diff": 0.0372,
+      "p": 0.2698
+    },
+    "score_v3": {
+      "diff": 0.0384,
+      "p": 0.2698
+    }
+  }
+}

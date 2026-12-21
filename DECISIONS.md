@@ -205,3 +205,13 @@ reported result depends on this test; M1/M5 numbers were computed separately on 
 - **Flag v3** = v2 × min(1, smallest class fraction / 0.25). The gate fades in linearly over
   the first half of a run warm-started from the same seed's two-band v2 rule. Checkpoint
   selection and testing always use the full gate.
+- **Flag v3 pilot, fixed before running** (`configs/flag_v3.yaml`): seeds 1 and 2, the first two
+  seeds with a two-band v2 rule (seed 0 makes three ragged bands). σ₀ = 0.05: with random steps
+  of that size the population keeps about half of the rule's v2 score (0.52 → 0.29, 0.51 → 0.26),
+  while σ = 0.2 destroys it (0.12, 0.09). Under the full gate the v2 rules score 0.01–0.12, so
+  two bands stop being a good solution. **A third band counts as appeared** if at least half of
+  the 16 test inits show exactly three column-majority bands of three different classes, each at
+  least 10 % of the width (`analysis.has_three_bands`), in at least one of the two seeds. Only then are the other seeds run.
+- **BLAS threads limited to 2 per process** for the new runs: with 8 threads and several
+  processes the CMA-ES eigendecomposition took 0.6 s per generation instead of 0.05 s. Speed
+  only; pilots started before this were stopped after 2 minutes and restarted from scratch.

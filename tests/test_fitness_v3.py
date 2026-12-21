@@ -69,3 +69,20 @@ def test_soft_score_equals_hard_score_on_binary_images_and_has_gradients(target,
     y = (0.2 + 0.6 * x + 0.05 * torch.sin(3 * xx)).requires_grad_()
     soft_pattern_score(y, target, 11.5, version).sum().backward()
     assert torch.isfinite(y.grad).all() and y.grad.abs().sum() > 0
+
+
+def test_permutation_p_and_morphology_labels():
+    from morphogen.analysis import classify_morphology, permutation_p
+    assert permutation_p([1, 2, 3, 4, 5], [6, 7, 8, 9, 10]) == pytest.approx(2 / 252)
+    assert permutation_p([1, 2, 3], [1, 2, 3]) == 1.0
+    assert classify_morphology(0.9, 1.0) == "stripes"
+    assert classify_morphology(0.1, 0.9) == "spots"
+    assert classify_morphology(0.1, 0.0) == "labyrinth"
+
+
+def test_has_three_bands():
+    from morphogen.analysis import has_three_bands
+    sliver = _bands(0, 1, 2).clone()
+    sliver[:, :, :38], sliver[:, :, 38:40], sliver[:, :, 40:] = 0, 1, 2
+    x = torch.cat([_bands(0, 1, 2), _bands(2, 0, 1), _bands(0, 1, 0), _bands(0, 1), sliver])
+    assert has_three_bands(x).tolist() == [True, True, False, False, False]

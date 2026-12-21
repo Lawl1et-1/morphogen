@@ -12,6 +12,7 @@ NCA 256 updates); tests are expressed in multiples of the model's formation time
 """
 from __future__ import annotations
 
+import itertools
 from dataclasses import dataclass
 
 import numpy as np
@@ -184,7 +185,8 @@ def describe(img, target, wavelength=11.5) -> dict:
                 "min_frac": float(t["min_frac"].mean()), "purity": float(t["purity"].mean()),
                 "posinfo": float(t["posinfo"].mean()), "profile": float(t["profile"].mean()),
                 "n_segments": float(t["n_segments"].mean()),
-                "frac_3_bands": float((t["n_segments"] == 3).float().mean())}
+                "frac_3_bands": float((t["n_segments"] == 3).float().mean()),
+                "frac_flag": float(has_three_bands(img).float().mean())}
     st = pattern_stats(img, wavelength)
     cs = component_stats(img)
     return {
@@ -196,6 +198,27 @@ def describe(img, target, wavelength=11.5) -> dict:
         "n_components": float(cs["n_components"].mean()),
         "largest_frac": float(cs["largest_frac"].mean()),
     }
+
+
+def has_three_bands(labels, min_width: float = 0.1) -> torch.Tensor:
+    """(n,) bool: the column-majority labels form exactly three bands of three different
+    classes, each at least `min_width` of the tissue wide."""
+    maj = _column_major(labels).cpu().numpy()
+    out = []
+    for m in maj:
+        starts = np.r_[0, np.flatnonzero(m[1:] != m[:-1]) + 1]
+        widths = np.diff(np.r_[starts, len(m)])
+        out.append(bool(len(starts) == 3 and len(set(m[starts].tolist())) == 3
+                        and widths.min() >= min_width * len(m)))
+    return torch.tensor(out)
+
+
+def classify_morphology(aniso: float, euler_density: float) -> str:
+    """Pattern type from two statistics (the rule used for the M7 table): oriented power means
+    stripes, many isolated blobs mean spots, anything else is labyrinth-like."""
+    if aniso > 0.5:
+        return "stripes"
+    return "spots" if euler_density > 0.5 else "labyrinth"
 
 
 def normalised_radial_spectrum(img) -> np.ndarray:
@@ -215,6 +238,17 @@ def spectrum_similarity(a: np.ndarray, b: np.ndarray) -> float:
         return float((p[mask] * np.log2(p[mask] / q[mask])).sum())
 
     return 1.0 - np.sqrt(0.5 * kl(a, m) + 0.5 * kl(b, m))
+
+
+def permutation_p(a, b) -> float:
+    """Exact two-sided permutation test on the difference of means of two small samples.
+    With 5 seeds against 5 the smallest possible value is 2/252 = 0.008."""
+    a, b = np.asarray(a, float), np.asarray(b, float)
+    pool, n, tot = np.r_[a, b], len(a), a.sum() + b.sum()
+    obs = abs(a.mean() - b.mean())
+    diffs = [abs(s / n - (tot - s) / len(b))
+             for s in (pool[list(i)].sum() for i in itertools.combinations(range(len(pool)), n))]
+    return float(np.mean(np.array(diffs) >= obs - 1e-12))
 
 
 # ======================================================================== tests
