@@ -243,3 +243,13 @@ reported result depends on this test; M1/M5 numbers were computed separately on 
   its two seeds, so this is a choice, not evidence that it is better. Two things did not help:
   v3 alone did not improve CMA-ES, and CMA-ES v3 had stopped moving by generation 400 (step size
   0.007), so its result is not limited by the number of generations.
+- **New spot rules (OpenAI-ES, 64 × 600, v3)**: test fitness 0.57, 0.38, 0.57, 0.56, 0.56. Against the
+  first rules: 0.40 → 0.53 under v2 and 0.39 → 0.53 under v3 (permutation p = 0.04), pattern score
+  0.55 → 0.63. Seed 1 did not improve and scores lower on the 256² grid (0.43) than at 64² (0.53).
+- **"Not Turing" needs a qualification for the new spot rules.** Three of five have no uniform steady
+  state inside the state range (0 found from 48 starts, confirmed with 1,000), so linear stability
+  theory does not apply to them. Seed 1 is unstable without coupling, like the first rules. Seed 2 meets
+  the formal Turing criterion (growth 0.88 per step without coupling, up to 4.6 with it), but its
+  fastest-growing wavelength is 2.1 px, the grid scale, against 10.8 px observed, and the uniform
+  dynamics end far from that state (distance 7.6). Reported as such, not as a Turing pattern.
+- **Gradient inputs matter less**: 1/5 new spot rules loses its pattern without them (first rules: 3/5).
