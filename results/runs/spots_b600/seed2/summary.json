@@ -1,0 +1,25 @@
+{
+  "name": "spots_b600",
+  "seed": 2,
+  "algo": "openai_es",
+  "n_params": 656,
+  "selection_fitness": 0.5813809633255005,
+  "selected_at_gen": 549,
+  "test_fitness_mean": 0.5657830834388733,
+  "test_fitness_std": 0.013363919220864773,
+  "test_terms": {
+    "spec": 0.6524341702461243,
+    "bimodality": 0.9931092262268066,
+    "contrast_gate": 1.0,
+    "iso": 0.8902142643928528,
+    "topo": 0.9846402406692505,
+    "fill": 1.0,
+    "shape": 0.9580121040344238,
+    "stability": 0.90172278881073,
+    "alive": 0.9402561187744141,
+    "score_T": 0.633286714553833,
+    "score_T2": 0.6455938816070557
+  },
+  "wall_time_s": 2704.815111398697,
+  "evaluations": 38400
+}
