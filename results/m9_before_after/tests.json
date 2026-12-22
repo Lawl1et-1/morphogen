@@ -52,5 +52,23 @@
       "diff": 0.0825,
       "p": 0.0317
     }
+  },
+  "stripes: stripes_b600 vs stripes": {
+    "fitness_v2": {
+      "diff": 0.0991,
+      "p": 0.0079
+    },
+    "fitness_v3": {
+      "diff": 0.0997,
+      "p": 0.0079
+    },
+    "score_v2": {
+      "diff": 0.0443,
+      "p": 0.0079
+    },
+    "score_v3": {
+      "diff": 0.0458,
+      "p": 0.0079
+    }
   }
 }
