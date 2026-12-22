@@ -71,6 +71,24 @@
       "p": 0.6071
     }
   },
+  "spots: backprop_spots_recover vs spots": {
+    "fitness_v2": {
+      "diff": -0.0051,
+      "p": 0.9464
+    },
+    "fitness_v3": {
+      "diff": -0.0023,
+      "p": 1.0
+    },
+    "score_v2": {
+      "diff": 0.0269,
+      "p": 0.8393
+    },
+    "score_v3": {
+      "diff": 0.0271,
+      "p": 0.8571
+    }
+  },
   "stripes: stripes_b600 vs stripes": {
     "fitness_v2": {
       "diff": 0.0991,

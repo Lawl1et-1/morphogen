@@ -415,6 +415,62 @@
           "sim_bin_gs_binarised": 0.54182
         }
       }
+    },
+    "backprop_spots_recover": {
+      "label": "backprop, v3, collapse recovery",
+      "seeds": {
+        "0": {
+          "fitness_v2": 0.36066,
+          "fitness_v3": 0.34743,
+          "score_v2": 0.45857,
+          "score_v3": 0.43164,
+          "score_bin_v2": 0.45121,
+          "score_bin_v3": 0.42356,
+          "aniso": 0.10641,
+          "euler_density": 0.48933,
+          "wavelength": 12.75561,
+          "bimodality": 0.98463,
+          "fill": 0.34358,
+          "kind": "labyrinth",
+          "sim_gs_smooth": 0.40906,
+          "sim_gs_binarised": 0.51975,
+          "sim_bin_gs_binarised": 0.52169
+        },
+        "1": {
+          "fitness_v2": 0.6247,
+          "fitness_v3": 0.64398,
+          "score_v2": 0.77131,
+          "score_v3": 0.79359,
+          "score_bin_v2": 0.61541,
+          "score_bin_v3": 0.60966,
+          "aniso": 0.15451,
+          "euler_density": 0.93439,
+          "wavelength": 11.30816,
+          "bimodality": 0.73909,
+          "fill": 0.22931,
+          "kind": "spots",
+          "sim_gs_smooth": 0.74623,
+          "sim_gs_binarised": 0.71974,
+          "sim_bin_gs_binarised": 0.74195
+        },
+        "2": {
+          "fitness_v2": 0.18764,
+          "fitness_v3": 0.1819,
+          "score_v2": 0.48976,
+          "score_v3": 0.47814,
+          "score_bin_v2": 0.41623,
+          "score_bin_v3": 0.39135,
+          "aniso": 0.61196,
+          "euler_density": 0.70604,
+          "wavelength": 12.34894,
+          "bimodality": 0.77407,
+          "fill": 0.26381,
+          "kind": "stripes",
+          "sim_gs_smooth": 0.46338,
+          "sim_gs_binarised": 0.54366,
+          "sim_bin_gs_binarised": 0.54547
+        }
+      }
     }
   },
   "stripes": {
