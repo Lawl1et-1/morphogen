@@ -7,6 +7,16 @@ Held-out R² of the visible channel's update (flag: mean of the 3 identity chann
 | spots | 2 | 0.54 | 0.62 | 0.85 | 0.85 | 1.00 | 0.27/0.09/0.10/0.55 | 0.57 / 0.56 / 0.03 / 0.02 | static, 2/8 ch. at clamp | 1 fixed pt(s): Turing (diffusion-driven) | – | 10.8 | 2.8 |
 | spots | 3 | 0.27 | 0.77 | 0.90 | 0.88 | 1.00 | 0.23/0.10/0.10/0.57 | 0.56 / 0.53 / 0.03 / 0.03 | oscillates | no fixed point | – | 10.6 | 4.1 |
 | spots | 4 | 0.35 | 0.60 | 0.83 | 0.80 | 1.00 | 0.26/0.09/0.10/0.55 | 0.56 / 0.54 / 0.03 / 0.04 | oscillates | no fixed point | – | 10.8 | 3.7 |
+| stripes | 0 | 0.32 | 0.73 | 0.90 | 0.91 | 1.00 | 0.22/0.13/0.09/0.55 | 0.51 / 0.06 / 0.04 / 0.02 | oscillates | 1 fixed pt(s): homogeneous-unstable | – | 11.7 | 3.0 |
+| stripes | 1 | 0.19 | 0.57 | 0.72 | 0.77 | 1.00 | 0.21/0.11/0.09/0.59 | 0.50 / 0.05 / 0.01 / 0.02 | oscillates | 1 fixed pt(s): homogeneous-unstable | – | 11.3 | 3.3 |
+| stripes | 2 | 0.21 | 0.66 | 0.77 | 0.79 | 1.00 | 0.24/0.11/0.12/0.54 | 0.50 / 0.05 / 0.02 / 0.02 | oscillates, 1/8 ch. at clamp | 1 fixed pt(s): homogeneous-unstable | – | 11.0 | 3.3 |
+| stripes | 3 | 0.37 | 0.76 | 0.85 | 0.90 | 1.00 | 0.22/0.12/0.10/0.56 | 0.49 / 0.06 / 0.02 / 0.02 | oscillates | 1 fixed pt(s): homogeneous-unstable | – | 11.3 | 2.5 |
+| stripes | 4 | 0.12 | 0.49 | 0.61 | 0.65 | 0.99 | 0.27/0.12/0.10/0.51 | 0.53 / 0.04 / 0.01 / 0.03 | static, 3/8 ch. at clamp | 1 fixed pt(s): homogeneous-unstable | – | 11.8 | 3.3 |
+| labyrinth | 0 | 0.21 | 0.60 | 0.75 | 0.78 | 0.99 | 0.29/0.08/0.06/0.57 | 0.53 / 0.54 / 0.02 / 0.01 | static, 5/8 ch. at clamp | 1 fixed pt(s): homogeneous-unstable | – | 11.3 | 2.3 |
+| labyrinth | 1 | 0.27 | 0.65 | 0.83 | 0.81 | 1.00 | 0.26/0.09/0.07/0.58 | 0.52 / 0.50 / 0.02 / 0.00 | oscillates, 2/8 ch. at clamp | no fixed point | – | 11.2 | 3.3 |
+| labyrinth | 2 | 0.35 | 0.74 | 0.87 | 0.85 | 1.00 | 0.24/0.09/0.09/0.58 | 0.55 / 0.54 / 0.02 / 0.02 | oscillates, 1/8 ch. at clamp | 1 fixed pt(s): homogeneous-unstable | – | 10.9 | 4.0 |
+| labyrinth | 3 | 0.22 | 0.53 | 0.84 | 0.82 | 1.00 | 0.25/0.08/0.08/0.59 | 0.55 / 0.54 / 0.02 / 0.03 | fixed point | Turing (diffusion-driven) | 2.1 | 12.2 | 2.8 |
+| labyrinth | 4 | 0.32 | 0.70 | 0.86 | 0.85 | 0.99 | 0.19/0.09/0.10/0.62 | 0.41 / 0.24 / 0.02 / 0.02 | oscillates | 1 fixed pt(s): homogeneous-unstable | – | 12.8 | 4.3 |
 
 Initial-noise sweep: fitness (NCA) / snapshot score (Gray-Scott, noise only, no seed boxes) when the start is noise of amplitude a. Training used a = 0.1 (NCA) and seeded starts (GS).
 
@@ -17,6 +27,16 @@ Initial-noise sweep: fitness (NCA) / snapshot score (Gray-Scott, noise only, no 
 | spots NCA seed 2 | 0.54 | 0.54 | 0.55 | 0.57 | 0.56 | 0.55 | – |
 | spots NCA seed 3 | 0.56 | 0.55 | 0.55 | 0.56 | 0.56 | 0.54 | – |
 | spots NCA seed 4 | 0.57 | 0.56 | 0.56 | 0.56 | 0.55 | 0.55 | – |
+| stripes NCA seed 0 | 0.50 | 0.52 | 0.50 | 0.51 | 0.51 | 0.51 | – |
+| stripes NCA seed 1 | 0.50 | 0.52 | 0.48 | 0.50 | 0.51 | 0.51 | – |
+| stripes NCA seed 2 | 0.51 | 0.51 | 0.52 | 0.50 | 0.50 | 0.52 | – |
+| stripes NCA seed 3 | 0.49 | 0.49 | 0.46 | 0.49 | 0.48 | 0.48 | – |
+| stripes NCA seed 4 | 0.56 | 0.55 | 0.52 | 0.53 | 0.53 | 0.54 | – |
+| labyrinth NCA seed 0 | 0.53 | 0.53 | 0.52 | 0.53 | 0.54 | 0.53 | – |
+| labyrinth NCA seed 1 | 0.48 | 0.50 | 0.50 | 0.52 | 0.50 | 0.50 | – |
+| labyrinth NCA seed 2 | 0.54 | 0.53 | 0.55 | 0.55 | 0.55 | 0.53 | – |
+| labyrinth NCA seed 3 | 0.54 | 0.54 | 0.54 | 0.55 | 0.55 | 0.55 | – |
+| labyrinth NCA seed 4 | 0.41 | 0.42 | 0.41 | 0.41 | 0.41 | 0.39 | – |
 | Gray-Scott spots | 0.00 | 0.00 | 0.00 | 0.22 | 0.00 | 0.00 | 0.90 |
 | Gray-Scott stripes | 0.00 | 0.00 | 0.00 | 0.23 | 0.00 | nan | 0.88 |
 | Gray-Scott labyrinth | 0.00 | 0.00 | 0.00 | 0.18 | 0.00 | 0.00 | 0.78 |
@@ -39,3 +59,13 @@ Sparse polynomial RD equations (backward elimination on a cubic reaction library
 - spots seed 2 (sparse R² 0.61, 94 terms): `ds0 = -0.217 s0 +0.134 s7 +0.0868 lap(s0) -0.0765 lap(s6) +0.0688 lap(s2) -0.0637 lap(s7) -0.061 lap(s5) +0.0606 s1 -0.0441 s6 +0.0441 s3 -0.0423 lap(s4) -0.0401 s2 (+82 more)`
 - spots seed 3 (sparse R² 0.77, 70 terms): `ds0 = +0.274 s0 -0.173 lap(s5) +0.142 s7 +0.133 s2 -0.123 lap(s6) +0.102 lap(s0) -0.0997 +0.0906 lap(s4) +0.0853 lap(s1) +0.0755 lap(s7) +0.0624 s3 -0.0616 s4 (+58 more)`
 - spots seed 4 (sparse R² 0.60, 85 terms): `ds0 = +0.34 s5 +0.146 lap(s0) +0.121 lap(s2) -0.114 s2 -0.107 s1 -0.101 s3 +0.0805 s0 +0.0751 s6 -0.0616 lap(s1) +0.0599 lap(s5) -0.059 lap(s7) +0.0572 lap(s6) (+73 more)`
+- stripes seed 0 (sparse R² 0.72, 69 terms): `ds0 = +0.379 lap(s0) +0.211 s2 +0.176 s0 +0.167 s7 +0.0927 lap(s7) +0.0825 s6 -0.0821 s5 +0.0816 lap(s1) +0.0815 lap(s2) -0.069 lap(s5) -0.046 lap(s3) +0.0378 (+57 more)`
+- stripes seed 1 (sparse R² 0.58, 78 terms): `ds0 = +0.336 lap(s0) +0.203 s0 +0.133 s1 -0.0934 s7 -0.0464 lap(s3) +0.046 lap(s6) +0.0428 s2 -0.0395 lap(s7) +0.038 s5 +0.031 s4 +0.0209 lap(s4) -0.0153 lap(s2) (+66 more)`
+- stripes seed 2 (sparse R² 0.66, 83 terms): `ds0 = +0.433 lap(s0) -0.22 s4 +0.191 s0 -0.152 s5 +0.142 s3 -0.0855 lap(s4) -0.0838 s2 -0.0771 lap(s2) -0.0679 s1 -0.0671 s7 -0.0491 lap(s5) +0.0399 (+71 more)`
+- stripes seed 3 (sparse R² 0.75, 73 terms): `ds0 = +0.403 lap(s0) +0.281 s1 +0.227 s0 -0.158 s5 -0.139 s6 -0.0636 -0.0593 lap(s5) +0.0583 lap(s4) +0.0522 lap(s7) -0.0513 lap(s1) -0.0502 s4 +0.0474 s7 (+61 more)`
+- stripes seed 4 (sparse R² 0.47, 96 terms): `ds0 = +0.254 lap(s0) -0.173 -0.151 s6 -0.139 s3 -0.104 lap(s6) -0.102 s2 +0.0777 s5 +0.0624 s1 +0.0621 s0 +0.0536 lap(s5) -0.0445 lap(s3) -0.0366 s4 (+84 more)`
+- labyrinth seed 0 (sparse R² 0.58, 83 terms): `ds0 = +0.329 lap(s0) +0.191 s0 -0.127 s4 +0.125 s6 -0.109 s3 -0.106 s1 +0.0905 s5 -0.0514 lap(s3) +0.0448 s2 +0.0401 lap(s6) -0.034 +0.0263 s7 (+71 more)`
+- labyrinth seed 1 (sparse R² 0.64, 98 terms): `ds0 = +0.208 lap(s0) -0.154 s4 +0.145 s0 -0.0989 lap(s7) +0.0682 s5 +0.0616 s1 -0.06 s2 +0.0589 lap(s3) +0.0568 s3 -0.0538 lap(s6) -0.0467 s6 -0.0216 lap(s1) (+86 more)`
+- labyrinth seed 2 (sparse R² 0.72, 79 terms): `ds0 = +0.244 lap(s0) -0.227 s5 +0.193 s7 -0.14 s1 -0.138 lap(s3) +0.136 s6 +0.112 s0 -0.1 lap(s1) +0.0737 lap(s5) +0.0637 s4 +0.058 lap(s7) +0.0556 lap(s6) (+67 more)`
+- labyrinth seed 3 (sparse R² 0.50, 85 terms): `ds0 = +0.166 lap(s0) +0.141 s5 -0.0824 s0 -0.0807 s7 -0.068 lap(s7) -0.0672 lap(s1) +0.0408 -0.0397 s3 -0.0273 lap(s2) -0.0272 s1 +0.0253 lap(s5) +0.0116 lap(s3) (+73 more)`
+- labyrinth seed 4 (sparse R² 0.70, 63 terms): `ds0 = +0.234 lap(s0) +0.2 s0 +0.154 s7 -0.127 lap(s1) -0.126 s2 -0.0983 lap(s6) -0.0935 lap(s2) -0.0698 s6 -0.0548 s1 +0.0545 lap(s7) +0.0497 lap(s4) -0.0397 s3 (+51 more)`
