@@ -18,9 +18,14 @@ NEW = "_b600"  # suffix of the rules evolved with the larger budget (experiments
 TARGETS = ("spots", "stripes", "labyrinth", "flag")
 
 
+def new_suffix(target):
+    return "_v3" if target == "flag" else NEW
+
+
 def best_seed(target, suffix=""):
     """The rule shown in the demo: best M5 score of its run (the table gives all seeds)."""
-    m5 = RESULTS / f"m5_compare{suffix}" / "results.json"
+    m5 = RESULTS / ("m5_compare_flag_v3" if target == "flag" and suffix else
+                    f"m5_compare{suffix}") / "results.json"
     if m5.exists():
         r = load_json(m5)
         if target in r and r[target].get("best_seed") is not None:
@@ -47,7 +52,7 @@ def summary():
     for t in TARGETS:
         row = {"p_nca": int(next(iter(m5[t]["nca"].values()))["n_params"]),
                "p_base": int(m5[t]["classical"]["n_params"])}
-        for key, run in (("v1", t), ("new", "flag_v3" if t == "flag" else t + NEW)):
+        for key, run in (("v1", t), ("new", t + new_suffix(t))):
             if run not in ba.get(t, {}):
                 continue
             rs = list(ba[t][run]["seeds"].values())
@@ -85,15 +90,16 @@ def export():
     rules = {}
     for t in TARGETS:
         rules[t] = {}
-        for key, suffix in (("v1", ""), ("new", NEW)):
+        for key, suffix in (("v1", ""), ("new", new_suffix(t))):
             sd, run = best_seed(t, suffix), t + suffix
             if sd is not None and run in ba.get(t, {}):
                 rules[t][key] = rule_data(t, run, sd, ba[t][run]["seeds"][str(sd)]["score_v2"])
-        run = f"backprop_{t}"  # same network trained by gradient descent
-        if run in ba.get(t, {}):
-            sc = {int(k): r["score_v2"] for k, r in ba[t][run]["seeds"].items()}
-            sd = max(sc, key=sc.get)
-            rules[t]["bp"] = rule_data(t, run, sd, sc[sd])
+        # same network trained by gradient descent: best rule of the two backprop runs
+        sc = {(run, int(k)): r["score_v2"] for run in (f"backprop_{t}", f"backprop_{t}_recover")
+              for k, r in ba.get(t, {}).get(run, {"seeds": {}})["seeds"].items()}
+        if sc:
+            run, sd = max(sc, key=sc.get)
+            rules[t]["bp"] = rule_data(t, run, sd, sc[run, sd])
     gs = {k: {"F": p.F, "k": p.k, "Du": p.Du, "Dv": p.Dv, "ax_u": p.ax_u, "ax_v": p.ax_v}
           for k, p in GS_PRESETS.items()}
     wp = WolpertParams()
@@ -258,7 +264,7 @@ TEMPLATE = r"""<!DOCTYPE html>
 // ---------------------------------------------------------------- language + theme
 const I18N = {
   en: { title: "MORPHOGEN: evolved pattern rules vs reaction-diffusion",
-    lede: "Left: a local update rule <em>discovered</em> by neuroevolution (CMA-ES) from pattern statistics alone. Right: the classical model (Gray-Scott reaction-diffusion, or Wolpert's positional gradient for the flag). Press and drag on either canvas to erase tissue; release to watch it regrow.",
+    lede: "Left: a local update rule <em>discovered</em> by neuroevolution from pattern statistics alone. Right: the classical model (Gray-Scott reaction-diffusion, or Wolpert's positional gradient for the flag). Press and drag on either canvas to erase tissue; release to watch it regrow.",
     speed: "Speed (steps per frame)", noise: "Noise added every step", brush: "Brush radius (damage)",
     fire: "NCA fire rate (fraction of cells updated per step)",
     play: "Play", pause: "Pause", reset: "New random start", cut: "Erase centre",
@@ -269,18 +275,18 @@ const I18N = {
     wolpert: "Wolpert gradient + 2 thresholds", aniso: "anisotropic diffusion",
     langGroup: "Language", themeGroup: "Theme", light: "Light", dark: "Dark",
     methodH: "Method",
-    methodL: "<li>A 2D grid of cells, each with an internal state vector (8 channels), that communicate only with their 3×3 neighbours.</li><li>One small neural update rule (656 parameters) shared by all cells, applied through a random update mask (half the cells per step).</li><li>The rule is found by neuroevolution (CMA-ES): no hand-designed rule and no backpropagation.</li><li>The fitness uses pattern statistics only (Fourier spectrum around the target wavelength, morphology and connectivity via the Euler number, anisotropy, stability, survival; for the flag, positional information and band widths), never a pixel-by-pixel match.</li><li>Baselines: Gray-Scott reaction-diffusion (4 parameters, 5 for oriented stripes) and Wolpert's positional gradient for the flag (4 parameters).</li>",
+    methodL: "<li>A 2D grid of cells, each with an internal state vector (8 channels), that communicate only with their 3×3 neighbours.</li><li>One small neural update rule (656 parameters) shared by all cells, applied through a random update mask (half the cells per step).</li><li>The rules are found by neuroevolution, with no hand-designed rule and no backpropagation: CMA-ES with 12,800 rule evaluations (first rules), then OpenAI-ES with 38,400 (new patterns) and CMA-ES with 38,400 more (new flag). The “backprop” rule is the same network trained by gradient descent, for comparison.</li><li>The fitness uses pattern statistics only (Fourier spectrum around the target wavelength, morphology and connectivity via the Euler number, anisotropy, stability, survival; for the flag, positional information and band widths), never a pixel-by-pixel match.</li><li>Baselines: Gray-Scott reaction-diffusion (4 parameters, 5 for oriented stripes) and Wolpert's positional gradient for the flag (4 parameters).</li>",
     resultsH: "Key results",
     th: ["Target", "Seeds that succeed", "Test fitness: first → new", "Pattern score: first rules", "Pattern score: new rules", "Gray-Scott, smooth", "Gray-Scott, binarised", "Parameters: evolved / baseline"],
     flagOk: "three clean bands",
     tableNote: "Mean ± std over seeds. Large numbers use fitness v2, small ones v3 (v2 without its black-and-white term), so a gain under both is not just a change of metric. Test fitness: the training objective on 16 unseen initial conditions. Pattern score: the same snapshot statistics applied to both models after their own formation time (0 to 1). Evolved pigment is almost black and white, and sharp edges cost points, so Gray-Scott is shown as it is and thresholded at 0.5. The flag baseline is Wolpert's model.",
     mechH: "How the evolved rules work",
-    mechL: "<li>The Laplacian is the main input: removing it destroys every pattern.</li><li>Diffusion plus reaction explains only 41–70 % of the update, against more than 96 % for Gray-Scott: the rules are not reaction-diffusion in the strict sense.</li><li>The symmetry is broken by the random update order, not by a Turing instability: the uniform state is unstable even to uniform perturbations, linear theory predicts the wrong wavelength (≈1.6 px against 10.8–13.5 px observed), and patterns still form from an exactly uniform start.</li>",
-    ablH: "Ablations (spots, 5 seeds each, equal budget)",
+    mechL: "<li>The Laplacian is the main input: removing it destroys every pattern.</li><li>Diffusion plus reaction explains only 41–70 % of the update in the first pattern rules and 49–80 % in the new ones, against 96 % or more for Gray-Scott: the rules are not reaction-diffusion in the strict sense.</li><li>The symmetry is broken by the random update order: patterns form even from an exactly uniform start. The pattern size does not come from a Turing instability: where linear theory applies it predicts 1.4–2.6 px, against 10.6–13.5 px observed (2 of the 15 new rules meet Turing's formal criterion, at that same wrong scale).</li>",
+    ablH: "Ablations (first rules: spots, 5 seeds each, equal budget)",
     ablL: "<li>Synchronous updates: 0 of 5 seeds make spots; all five make stripes instead.</li><li>Population 64 × 200 generations (0.41 ± 0.02) beats 16 × 800 (0.29 ± 0.06) at the same budget.</li><li>OpenAI-ES (0.42 ± 0.09) is about level with CMA-ES (0.40 ± 0.04); both beat the GA (0.34 ± 0.02).</li>",
     more: "Full details, methods and reproducible code: README on GitHub" },
   fr: { title: "MORPHOGEN : règles de motifs évoluées vs réaction-diffusion",
-    lede: "À gauche : une règle de mise à jour locale <em>découverte</em> par neuroévolution (CMA-ES) à partir des seules statistiques du motif. À droite : le modèle classique (réaction-diffusion de Gray-Scott, ou gradient positionnel de Wolpert pour le drapeau). Appuyez et faites glisser sur l'un des deux canevas pour effacer du tissu ; relâchez pour le regarder repousser.",
+    lede: "À gauche : une règle de mise à jour locale <em>découverte</em> par neuroévolution à partir des seules statistiques du motif. À droite : le modèle classique (réaction-diffusion de Gray-Scott, ou gradient positionnel de Wolpert pour le drapeau). Appuyez et faites glisser sur l'un des deux canevas pour effacer du tissu ; relâchez pour le regarder repousser.",
     speed: "Vitesse (pas par image)", noise: "Bruit ajouté à chaque pas", brush: "Rayon du pinceau (dégâts)",
     fire: "Taux de mise à jour de l'ACN (fraction des cellules mises à jour par pas)",
     play: "Lecture", pause: "Pause", reset: "Nouveau départ aléatoire", cut: "Effacer le centre",
@@ -291,14 +297,14 @@ const I18N = {
     wolpert: "Gradient de Wolpert + 2 seuils", aniso: "diffusion anisotrope",
     langGroup: "Langue", themeGroup: "Thème", light: "Clair", dark: "Sombre",
     methodH: "Méthode",
-    methodL: "<li>Une grille 2D de cellules, chacune avec un vecteur d'état interne (8 canaux), qui ne communiquent qu'avec leurs 3×3 voisines.</li><li>Une seule petite règle de mise à jour neuronale (656 paramètres), partagée par toutes les cellules et appliquée à travers un masque aléatoire (la moitié des cellules à chaque pas).</li><li>La règle est trouvée par neuroévolution (CMA-ES) : aucune règle écrite à la main, aucune rétropropagation.</li><li>La fitness n'utilise que des statistiques du motif (spectre de Fourier autour de la longueur d'onde cible, morphologie et connexité via le nombre d'Euler, anisotropie, stabilité, survie ; pour le drapeau, information positionnelle et largeur des bandes), jamais une comparaison pixel par pixel.</li><li>Références : réaction-diffusion de Gray-Scott (4 paramètres, 5 pour les rayures orientées) et gradient positionnel de Wolpert pour le drapeau (4 paramètres).</li>",
+    methodL: "<li>Une grille 2D de cellules, chacune avec un vecteur d'état interne (8 canaux), qui ne communiquent qu'avec leurs 3×3 voisines.</li><li>Une seule petite règle de mise à jour neuronale (656 paramètres), partagée par toutes les cellules et appliquée à travers un masque aléatoire (la moitié des cellules à chaque pas).</li><li>Les règles sont trouvées par neuroévolution, sans règle écrite à la main ni rétropropagation : CMA-ES avec 12 800 évaluations de règles (premières règles), puis OpenAI-ES avec 38 400 (nouveaux motifs) et CMA-ES avec 38 400 de plus (nouveau drapeau). La règle « backprop » est le même réseau, entraîné par descente de gradient, pour comparaison.</li><li>La fitness n'utilise que des statistiques du motif (spectre de Fourier autour de la longueur d'onde cible, morphologie et connexité via le nombre d'Euler, anisotropie, stabilité, survie ; pour le drapeau, information positionnelle et largeur des bandes), jamais une comparaison pixel par pixel.</li><li>Références : réaction-diffusion de Gray-Scott (4 paramètres, 5 pour les rayures orientées) et gradient positionnel de Wolpert pour le drapeau (4 paramètres).</li>",
     resultsH: "Résultats principaux",
     th: ["Cible", "Graines réussies", "Fitness de test : premières → nouvelles", "Score du motif : premières règles", "Score du motif : nouvelles règles", "Gray-Scott, lisse", "Gray-Scott, binarisé", "Paramètres : évolué / référence"],
     flagOk: "trois bandes nettes",
     tableNote: "Moyenne ± écart-type sur les graines. Les grands chiffres utilisent la fitness v2, les petits la v3 (la v2 sans son terme noir et blanc) : un gain visible avec les deux n'est pas un simple changement de mesure. Fitness de test : l'objectif d'entraînement sur 16 conditions initiales jamais vues. Score du motif : les mêmes statistiques instantanées appliquées aux deux modèles après leur propre temps de formation (de 0 à 1). Le pigment évolué est presque noir et blanc, et les bords nets coûtent des points : Gray-Scott est donc montré tel quel et seuillé à 0,5. La référence du drapeau est le modèle de Wolpert.",
     mechH: "Comment fonctionnent les règles évoluées",
-    mechL: "<li>Le laplacien est l'entrée principale : le supprimer détruit tous les motifs.</li><li>Diffusion plus réaction n'explique que 41 à 70 % de la mise à jour, contre plus de 96 % pour Gray-Scott : ce n'est pas de la réaction-diffusion au sens strict.</li><li>La symétrie est brisée par l'ordre aléatoire des mises à jour, pas par une instabilité de Turing : l'état uniforme est instable même face à une perturbation uniforme, la théorie linéaire prédit une mauvaise longueur d'onde (≈1,6 px contre 10,8 à 13,5 px observés), et les motifs se forment même à partir d'un état exactement uniforme.</li>",
-    ablH: "Ablations (taches, 5 graines chacune, budget égal)",
+    mechL: "<li>Le laplacien est l'entrée principale : le supprimer détruit tous les motifs.</li><li>Diffusion plus réaction n'explique que 41 à 70 % de la mise à jour dans les premières règles de motifs et 49 à 80 % dans les nouvelles, contre 96 % ou plus pour Gray-Scott : ce n'est pas de la réaction-diffusion au sens strict.</li><li>La symétrie est brisée par l'ordre aléatoire des mises à jour : les motifs se forment même à partir d'un état exactement uniforme. La taille du motif ne vient pas d'une instabilité de Turing : là où la théorie linéaire s'applique, elle prédit 1,4 à 2,6 px, contre 10,6 à 13,5 px observés (2 des 15 nouvelles règles remplissent le critère formel de Turing, à cette même mauvaise échelle).</li>",
+    ablH: "Ablations (premières règles : taches, 5 graines chacune, budget égal)",
     ablL: "<li>Mises à jour synchrones : aucune des 5 graines ne produit de taches ; les cinq font des rayures.</li><li>Population 64 × 200 générations (0,41 ± 0,02) bat 16 × 800 (0,29 ± 0,06) à budget égal.</li><li>OpenAI-ES (0,42 ± 0,09) fait à peu près jeu égal avec CMA-ES (0,40 ± 0,04) ; les deux battent l'algorithme génétique (0,34 ± 0,02).</li>",
     more: "Tous les détails, les méthodes et le code reproductible : README sur GitHub" },
 };
