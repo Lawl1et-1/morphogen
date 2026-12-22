@@ -1,7 +1,7 @@
 {
   "spots": {
     "spots": {
-      "label": "v1: CMA-ES, 32 \u00d7 400, v2",
+      "label": "first rules: CMA-ES, 32 \u00d7 400, v2",
       "seeds": {
         "0": {
           "fitness_v2": 0.40856,
@@ -269,11 +269,101 @@
           "sim_bin_gs_binarised": 0.56885
         }
       }
+    },
+    "spots_b600": {
+      "label": "new rules: OpenAI-ES, 64 \u00d7 600, v3",
+      "seeds": {
+        "0": {
+          "fitness_v2": 0.5694,
+          "fitness_v3": 0.56598,
+          "score_v2": 0.66153,
+          "score_v3": 0.65818,
+          "score_bin_v2": 0.66052,
+          "score_bin_v3": 0.65706,
+          "aniso": 0.08465,
+          "euler_density": 1.00896,
+          "wavelength": 10.85643,
+          "bimodality": 0.99871,
+          "fill": 0.32243,
+          "kind": "spots",
+          "sim_gs_smooth": 0.55575,
+          "sim_gs_binarised": 0.70676,
+          "sim_bin_gs_binarised": 0.70676
+        },
+        "1": {
+          "fitness_v2": 0.37963,
+          "fitness_v3": 0.37587,
+          "score_v2": 0.53357,
+          "score_v3": 0.528,
+          "score_bin_v2": 0.51834,
+          "score_bin_v3": 0.51173,
+          "aniso": 0.07091,
+          "euler_density": 0.82721,
+          "wavelength": 12.03448,
+          "bimodality": 0.98339,
+          "fill": 0.17233,
+          "kind": "spots",
+          "sim_gs_smooth": 0.40288,
+          "sim_gs_binarised": 0.52118,
+          "sim_bin_gs_binarised": 0.52227
+        },
+        "2": {
+          "fitness_v2": 0.56896,
+          "fitness_v3": 0.56578,
+          "score_v2": 0.65121,
+          "score_v3": 0.64792,
+          "score_bin_v2": 0.64899,
+          "score_bin_v3": 0.64543,
+          "aniso": 0.1007,
+          "euler_density": 0.98799,
+          "wavelength": 10.95879,
+          "bimodality": 0.99691,
+          "fill": 0.32654,
+          "kind": "spots",
+          "sim_gs_smooth": 0.53386,
+          "sim_gs_binarised": 0.67832,
+          "sim_bin_gs_binarised": 0.67823
+        },
+        "3": {
+          "fitness_v2": 0.56051,
+          "fitness_v3": 0.55737,
+          "score_v2": 0.63567,
+          "score_v3": 0.63131,
+          "score_bin_v2": 0.63509,
+          "score_bin_v3": 0.63066,
+          "aniso": 0.09028,
+          "euler_density": 0.99964,
+          "wavelength": 10.9858,
+          "bimodality": 0.99924,
+          "fill": 0.30849,
+          "kind": "spots",
+          "sim_gs_smooth": 0.51583,
+          "sim_gs_binarised": 0.65878,
+          "sim_bin_gs_binarised": 0.65874
+        },
+        "4": {
+          "fitness_v2": 0.56404,
+          "fitness_v3": 0.56079,
+          "score_v2": 0.65398,
+          "score_v3": 0.65089,
+          "score_bin_v2": 0.6533,
+          "score_bin_v3": 0.65012,
+          "aniso": 0.07747,
+          "euler_density": 0.98333,
+          "wavelength": 10.86932,
+          "bimodality": 0.99909,
+          "fill": 0.30916,
+          "kind": "spots",
+          "sim_gs_smooth": 0.53983,
+          "sim_gs_binarised": 0.68662,
+          "sim_bin_gs_binarised": 0.68662
+        }
+      }
     }
   },
   "stripes": {
     "stripes": {
-      "label": "v1: CMA-ES, 32 \u00d7 400, v2",
+      "label": "first rules: CMA-ES, 32 \u00d7 400, v2",
       "seeds": {
         "0": {
           "fitness_v2": 0.34104,
@@ -361,11 +451,33 @@
           "sim_bin_gs_binarised": 0.62455
         }
       }
+    },
+    "stripes_b600": {
+      "label": "new rules: OpenAI-ES, 64 \u00d7 600, v3",
+      "seeds": {
+        "0": {
+          "fitness_v2": 0.51298,
+          "fitness_v3": 0.51057,
+          "score_v2": 0.75041,
+          "score_v3": 0.7481,
+          "score_bin_v2": 0.73248,
+          "score_bin_v3": 0.72764,
+          "aniso": 0.92898,
+          "euler_density": -0.00233,
+          "wavelength": 11.72684,
+          "bimodality": 0.97642,
+          "fill": 0.48436,
+          "kind": "stripes",
+          "sim_gs_smooth": 0.63064,
+          "sim_gs_binarised": 0.75465,
+          "sim_bin_gs_binarised": 0.75332
+        }
+      }
     }
   },
   "labyrinth": {
     "labyrinth": {
-      "label": "v1: CMA-ES, 32 \u00d7 400, v2",
+      "label": "first rules: CMA-ES, 32 \u00d7 400, v2",
       "seeds": {
         "0": {
           "fitness_v2": 0.35137,
@@ -457,7 +569,7 @@
   },
   "flag": {
     "flag": {
-      "label": "v1: CMA-ES, 32 \u00d7 400, v2",
+      "label": "first rules: CMA-ES, 32 \u00d7 400, v2",
       "seeds": {
         "0": {
           "fitness_v2": 0.34701,
