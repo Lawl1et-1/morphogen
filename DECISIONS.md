@@ -288,6 +288,10 @@ reported result depends on this test; M1/M5 numbers were computed separately on 
   check. The first rules score 0.04 ± 0.04 on the same gated metric and pass on none. The criterion fixed
   before the pilot (at least half of the inits in at least one seed) is met, so seeds 0, 3 and 4 are run
   with the same settings and all five are reported.
+- **Backprop with recovery** (same seeds): test fitness v3 0.35, 0.64, 0.18; makes spots 1/3. Seed 1 is the highest
+  spot fitness of the project, again with smooth pigment (bimodality 0.74): thresholded, its score falls from 0.77 to
+  0.62, against 0.66 for the best evolved rule. Conclusion for the README: 0.57 is not a hard limit of the network,
+  but most of the extra comes from smooth pigment, and gradient training was less reliable here than evolution.
 - **Plain backprop run** (spots, seeds 0–2): test fitness v3 0.31, 0.60, 0.21. Seed 1 has the highest spot
   fitness of the project, but not the best spots: it draws a mix of spots and long smooth stripes (it passes
   the morphology test only because isolated pieces are counted). Its pigment is smooth (bimodality 0.70, evolved
@@ -301,3 +305,17 @@ reported result depends on this test; M1/M5 numbers were computed separately on 
   (0.50 to 0.52, p = 0.83): it includes persistence, and the new bands keep moving. These rules had a warm
   start, so in total 12,800 + 38,400 evaluations. For seed 1 the pass rate depends on the inits (69 % here,
   94 % on the inits of the pilot check); the lower number is reported.
+- **How long the third band lasts** (`experiments/m9_flag_bands.py`). The v2 score cannot tell, because two bands already
+  score about 0.65, so the strict three-band test was applied after 1, 2, 4 and 8 T and after damage. Only seed 4 keeps
+  its bands (16/16 at 8 T, 16/16 after erasing the middle third). Seed 2 goes 100, 88, 75, 0 %, seed 1 69, 44, 0, 0 %.
+  "3/5 solved" would overstate this, so the README says "partly solved, one lasting flag".
+- **New flags, M5 and M6**: score 0.80 ± 0.12 (first 0.64), persistence 0.55 ± 0.23 (first 0.66), damage recovery 1/5.
+  Gradients and Laplacian are needed by all five (≤ 0.19 without). Nothing measured explains why only seed 4 heals.
+- **Reproducibility check**: all 40 main rules were measured again. 39 give the stored test fitness to five decimals.
+  `flag_v3/seed0` gives 0.307 instead of 0.303 (and 0 instead of 1 of 16 inits with three bands). cuDNN's algorithm
+  choice and GPU sharing were tested and are not the cause; it was not found. The stored value is kept in the tables.
+- **Long runs of the spot rules** (`experiments/m10_long_run.py`). Found while checking the demo: the best backprop rule
+  grew checkerboard patches after a few formation times. It is the rule, not the JavaScript: in PyTorch its score goes
+  0.77, 0.65, 0.07, 0.01, 0.01 at 1, 2, 4, 8, 16 T. The best rule of the plain run becomes stripes (0.71 to 0.46). New
+  evolved seeds 0, 2, 3, 4 stay at 0.64–0.68; seed 1 moves between 0.38 and 0.53. The conclusion on backprop was
+  changed accordingly, and the demo says that this rule breaks down.

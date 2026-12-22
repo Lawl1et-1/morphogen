@@ -74,6 +74,13 @@ fitness (`morphogen/softfit.py`, `experiments/m10_backprop.py`):
 * *Training.* Backpropagation through all 256 updates, 4 fresh initial conditions per step, Adam,
   gradients normalised to unit length per rule, learning rate 4e-3 with cosine decay to 10 %. The
   learning rate was chosen on development seed 100.
+* *Uniform tissue.* The square root in the anisotropy has an undefined gradient at exactly 0, which one
+  perfectly uniform sample was enough to trigger. The training loss adds 1e-12 under the root; the reported
+  fitness is unchanged.
+* *Two runs.* The plain run (`runs/backprop_spots`) lost seeds 0 and 2 to collapses. The second run
+  (`--recover`, `runs/backprop_spots_recover`, same seeds) returns to the best rule when the selection fitness falls
+  below half of its best value (once that is above 0.05), clears the momentum and halves that seed's learning
+  rate. This rule was fixed before the run. Both runs are reported.
 * *Reporting.* The soft fitness is only a training loss. Checkpoints are selected every 50 steps with
   the original, hard fitness on the same 8 selection inits as the evolved rules, and tested on the
   same 16 test inits.
