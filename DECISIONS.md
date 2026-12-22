@@ -288,3 +288,9 @@ reported result depends on this test; M1/M5 numbers were computed separately on 
   check. The first rules score 0.04 ± 0.04 on the same gated metric and pass on none. The criterion fixed
   before the pilot (at least half of the inits in at least one seed) is met, so seeds 0, 3 and 4 are run
   with the same settings and all five are reported.
+- **Plain backprop run** (spots, seeds 0–2): test fitness v3 0.31, 0.60, 0.21. Seed 1 has the highest spot
+  fitness of the project, but not the best spots: it draws a mix of spots and long smooth stripes (it passes
+  the morphology test only because isolated pieces are counted). Its pigment is smooth (bimodality 0.70, evolved
+  rules 0.98–1.00). Thresholded at 0.5 its score falls from 0.71 to 0.56, below the evolved rules (0.65). So the
+  binarised score is reported next to every backprop number. Seed 2 makes stripes. Seed 0 kept exploding
+  gradients for the last third of the run and stopped improving.

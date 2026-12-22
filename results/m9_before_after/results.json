@@ -359,6 +359,62 @@
           "sim_bin_gs_binarised": 0.68662
         }
       }
+    },
+    "backprop_spots": {
+      "label": "backprop, v3",
+      "seeds": {
+        "0": {
+          "fitness_v2": 0.3184,
+          "fitness_v3": 0.30881,
+          "score_v2": 0.42366,
+          "score_v3": 0.40529,
+          "score_bin_v2": 0.41929,
+          "score_bin_v3": 0.40045,
+          "aniso": 0.10378,
+          "euler_density": 0.59419,
+          "wavelength": 13.6055,
+          "bimodality": 0.98994,
+          "fill": 0.35684,
+          "kind": "spots",
+          "sim_gs_smooth": 0.33532,
+          "sim_gs_binarised": 0.4613,
+          "sim_bin_gs_binarised": 0.46209
+        },
+        "1": {
+          "fitness_v2": 0.57855,
+          "fitness_v3": 0.59847,
+          "score_v2": 0.70747,
+          "score_v3": 0.72376,
+          "score_bin_v2": 0.56028,
+          "score_bin_v3": 0.54753,
+          "aniso": 0.19904,
+          "euler_density": 0.79458,
+          "wavelength": 11.16085,
+          "bimodality": 0.70183,
+          "fill": 0.24861,
+          "kind": "spots",
+          "sim_gs_smooth": 0.71629,
+          "sim_gs_binarised": 0.71133,
+          "sim_bin_gs_binarised": 0.70973
+        },
+        "2": {
+          "fitness_v2": 0.22838,
+          "fitness_v3": 0.21272,
+          "score_v2": 0.38443,
+          "score_v3": 0.34534,
+          "score_bin_v2": 0.3449,
+          "score_bin_v3": 0.30484,
+          "aniso": 0.75229,
+          "euler_density": 0.45671,
+          "wavelength": 11.98755,
+          "bimodality": 0.9163,
+          "fill": 0.19855,
+          "kind": "stripes",
+          "sim_gs_smooth": 0.4342,
+          "sim_gs_binarised": 0.54345,
+          "sim_bin_gs_binarised": 0.54182
+        }
+      }
     }
   },
   "stripes": {
@@ -773,6 +829,29 @@
           "n_segments": 2.0,
           "frac_flag": 0.0,
           "min_frac": 0.00562
+        }
+      }
+    },
+    "flag_v3": {
+      "label": "gated: CMA-ES, 64 \u00d7 600, v3, warm start",
+      "seeds": {
+        "1": {
+          "fitness_v2": 0.54433,
+          "fitness_v3": 0.50901,
+          "score_v2": 0.84052,
+          "score_v3": 0.83622,
+          "n_segments": 3.625,
+          "frac_flag": 0.6875,
+          "min_frac": 0.26617
+        },
+        "2": {
+          "fitness_v2": 0.64392,
+          "fitness_v3": 0.64037,
+          "score_v2": 0.90859,
+          "score_v3": 0.90628,
+          "n_segments": 3.0,
+          "frac_flag": 1.0,
+          "min_frac": 0.29138
         }
       }
     }

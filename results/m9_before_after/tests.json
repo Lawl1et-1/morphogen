@@ -53,6 +53,24 @@
       "p": 0.0317
     }
   },
+  "spots: backprop_spots vs spots": {
+    "fitness_v2": {
+      "diff": -0.021,
+      "p": 0.7857
+    },
+    "fitness_v3": {
+      "diff": -0.0201,
+      "p": 0.8036
+    },
+    "score_v2": {
+      "diff": -0.0412,
+      "p": 0.625
+    },
+    "score_v3": {
+      "diff": -0.0493,
+      "p": 0.6071
+    }
+  },
   "stripes: stripes_b600 vs stripes": {
     "fitness_v2": {
       "diff": 0.0991,
@@ -87,6 +105,24 @@
     "score_v3": {
       "diff": 0.0587,
       "p": 0.0159
+    }
+  },
+  "flag: flag_v3 vs flag": {
+    "fitness_v2": {
+      "diff": 0.0969,
+      "p": 0.3333
+    },
+    "fitness_v3": {
+      "diff": 0.5302,
+      "p": 0.0476
+    },
+    "score_v2": {
+      "diff": 0.2343,
+      "p": 0.0476
+    },
+    "score_v3": {
+      "diff": 0.8138,
+      "p": 0.0476
     }
   }
 }
