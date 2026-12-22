@@ -89,6 +89,11 @@ def export():
             sd, run = best_seed(t, suffix), t + suffix
             if sd is not None and run in ba.get(t, {}):
                 rules[t][key] = rule_data(t, run, sd, ba[t][run]["seeds"][str(sd)]["score_v2"])
+        run = f"backprop_{t}"  # same network trained by gradient descent
+        if run in ba.get(t, {}):
+            sc = {int(k): r["score_v2"] for k, r in ba[t][run]["seeds"].items()}
+            sd = max(sc, key=sc.get)
+            rules[t]["bp"] = rule_data(t, run, sd, sc[sd])
     gs = {k: {"F": p.F, "k": p.k, "Du": p.Du, "Dv": p.Dv, "ax_u": p.ax_u, "ax_v": p.ax_v}
           for k, p in GS_PRESETS.items()}
     wp = WolpertParams()
@@ -134,7 +139,7 @@ TEMPLATE = r"""<!DOCTYPE html>
   .seg button:focus-visible, .tabs button:focus-visible, .row button:focus-visible, a:focus-visible {
                     outline:2px solid var(--accent); outline-offset:2px; }
   figcaption.top { margin:0 0 6px; }
-  .view { display:flex; align-items:center; gap:10px; margin-top:8px; font-size:13px; color:var(--muted); }
+  .view { display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; margin-top:8px; font-size:13px; color:var(--muted); }
   .view[hidden] { display:none; }
   .view .seg button { padding:6px 10px; min-height:28px; }
   td small { color:var(--muted); font-size:12px; }
@@ -207,7 +212,7 @@ TEMPLATE = r"""<!DOCTYPE html>
     <figure><figcaption class="top" id="capN"></figcaption><canvas id="nca"></canvas>
       <div class="view" id="ruleView"><span data-i18n="ruleL"></span>
         <div class="seg" role="group" id="ruleSeg">
-          <button type="button" data-rule="v1"></button><button type="button" data-rule="new"></button></div></div></figure>
+          <button type="button" data-rule="v1"></button><button type="button" data-rule="new"></button><button type="button" data-rule="bp"></button></div></div></figure>
     <figure><figcaption class="top" id="capR"></figcaption><canvas id="ref"></canvas>
       <div class="view" id="pigView"><span data-i18n="pigL"></span>
         <div class="seg" role="group" id="pigSeg">
@@ -260,7 +265,7 @@ const I18N = {
     note: "The NCA runs exactly the evolved parameters (8 channels, 3×3 perception through identity / Sobel / Laplacian filters, a 16-unit MLP, stochastic updates). The classical model runs many explicit Euler steps per NCA step so both form patterns in a similar time. Noise is scaled to each model's state range.",
     targets: { spots: "spots", stripes: "stripes", labyrinth: "labyrinth", flag: "flag" },
     evolved: "Evolved NCA", seed: "seed", params: "parameters", score: "pattern score",
-    ruleL: "Rule", rules: { v1: "first", new: "new" }, pigL: "Pigment", pigs: { smooth: "smooth", bin: "binarised" },
+    ruleL: "Rule", rules: { v1: "first", new: "new", bp: "backprop" }, trained: "Same network, trained by backprop", pigL: "Pigment", pigs: { smooth: "smooth", bin: "binarised" },
     wolpert: "Wolpert gradient + 2 thresholds", aniso: "anisotropic diffusion",
     langGroup: "Language", themeGroup: "Theme", light: "Light", dark: "Dark",
     methodH: "Method",
@@ -282,7 +287,7 @@ const I18N = {
     note: "L'ACN (automate cellulaire neuronal) exécute exactement les paramètres évolués : 8 canaux, perception 3×3 par filtres identité / Sobel / laplacien, un MLP de 16 unités, mises à jour stochastiques. Le modèle classique exécute plusieurs pas d'Euler explicites par pas de l'ACN, pour que les deux forment leur motif en un temps comparable. Le bruit est adapté à l'échelle de chaque modèle.",
     targets: { spots: "taches", stripes: "rayures", labyrinth: "labyrinthe", flag: "drapeau" },
     evolved: "ACN évolué", seed: "graine", params: "paramètres", score: "score du motif",
-    ruleL: "Règle", rules: { v1: "première", new: "nouvelle" }, pigL: "Pigment", pigs: { smooth: "lisse", bin: "binarisé" },
+    ruleL: "Règle", rules: { v1: "première", new: "nouvelle", bp: "backprop" }, trained: "Même réseau, entraîné par rétropropagation", pigL: "Pigment", pigs: { smooth: "lisse", bin: "binarisé" },
     wolpert: "Gradient de Wolpert + 2 seuils", aniso: "diffusion anisotrope",
     langGroup: "Langue", themeGroup: "Thème", light: "Clair", dark: "Sombre",
     methodH: "Méthode",
@@ -309,7 +314,8 @@ const T = () => I18N[lang];
 const LAP = [0.25,0.5,0.25, 0.5,-3,0.5, 0.25,0.5,0.25];
 const SX = [-1,0,1,-2,0,2,-1,0,1].map(v=>v/8), SY = [-1,-2,-1,0,0,0,1,2,1].map(v=>v/8);
 let target = Object.keys(RULES)[0], running = true, ruleKey = "new", pigment = "smooth";
-const rule = t => RULES[t][ruleKey] || RULES[t].v1;
+// chosen rule, or the newest evolved one when this target has no such rule
+const effKey = t => RULES[t][ruleKey] ? ruleKey : RULES[t].new ? 'new' : 'v1', rule = t => RULES[t][effKey(t)];
 const $ = id => document.getElementById(id);
 function gauss(){ let u=0,v=0; while(!u)u=Math.random(); while(!v)v=Math.random();
   return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); }
@@ -404,14 +410,15 @@ function setup(t){ target=t; const r=rule(t);
   document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed', b.dataset.t===t)); views(); }
 // switches under the canvases: first / new evolved rule, smooth / binarised Gray-Scott
 function views(){ $('ruleView').hidden = !RULES[target].new; $('pigView').hidden = target==='flag';
-  document.querySelectorAll('[data-rule]').forEach(b=>b.setAttribute('aria-pressed', b.dataset.rule===ruleKey));
+  document.querySelectorAll('[data-rule]').forEach(b=>{ b.hidden = !RULES[target][b.dataset.rule];
+    b.setAttribute('aria-pressed', b.dataset.rule===effKey(target)); });
   document.querySelectorAll('[data-pig]').forEach(b=>b.setAttribute('aria-pressed', b.dataset.pig===pigment)); }
-document.querySelectorAll('[data-rule]').forEach(b=>b.onclick=()=>{ if(ruleKey===b.dataset.rule) return;
+document.querySelectorAll('[data-rule]').forEach(b=>b.onclick=()=>{ if(effKey(target)===b.dataset.rule) return;
   ruleKey=b.dataset.rule; A=new NCA(rule(target)); captions(); views(); });
 document.querySelectorAll('[data-pig]').forEach(b=>b.onclick=()=>{ pigment=b.dataset.pig; captions(); views(); });
 function fx(v){ return lang==='fr' ? String(v).replace(/(\d)\.(\d)/g, '$1,$2') : String(v); }
 function captions(){ const t=target, r=rule(t), L=T(), S=SUMMARY[t];
-  $('capN').innerHTML=`<b>${L.evolved}</b> (${L.targets[t]}, ${L.seed} ${r.seed}, 656 ${L.params}, ${L.score} ${fx(r.score.toFixed(2))})`;
+  $('capN').innerHTML=`<b>${effKey(t)==='bp' ? L.trained : L.evolved}</b> (${L.targets[t]}, ${L.seed} ${r.seed}, 656 ${L.params}, ${L.score} ${fx(r.score.toFixed(2))})`;
   $('capR').innerHTML= t==='flag' ? `<b>${L.wolpert}</b> (4 ${L.params}, ${L.score} ${fx(S.smooth[0])})`
     : `<b>Gray-Scott</b> F=${fx(GS[t].F)}, k=${fx(GS[t].k)}${GS[t].ax_u!==1?', '+L.aniso:''} (${GS[t].ax_u!==1?5:4} ${L.params}, ${L.score} ${fx((pigment==='bin'?S.bin:S.smooth)[0])})`; }
 for(const t of Object.keys(RULES)){ const b=document.createElement('button'); b.dataset.t=t;
