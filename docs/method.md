@@ -52,7 +52,9 @@ evaluations. Their optimiser and fitness version were chosen in a pilot on spots
 (CMA-ES on v2, CMA-ES on v3, OpenAI-ES on v3), two development seeds (100, 101), ranked by the
 mean of the v2 and v3 fitness on 32 initial conditions (seed 3,000,000) that are used neither for
 training, nor for checkpoint selection, nor for testing (`experiments/m9_budget.py`). The rule
-for the choice was written down before the pilot was run.
+for the choice was written down before the pilot was run. It selected OpenAI-ES (σ = 0.05, Adam with
+learning rate 0.03) on v3, by a margin of 0.009 that is much smaller than the difference between
+its own two seeds. The pilot seeds are not used in any result table.
 
 **Interrupted runs** continue from a checkpoint written every 25 generations and give the same
 result as uninterrupted ones (`tests/test_evolution.py`).

@@ -10,3 +10,5 @@ gen   90  best 0.400  mean 0.269  sel 0.408 (best-so-far 0.408)  sigma 0.050  36
 gen  100  best 0.412  mean 0.331  sel 0.421 (best-so-far 0.421)  sigma 0.050  409s
 gen  110  best 0.405  mean 0.334  sel 0.419 (best-so-far 0.421)  sigma 0.050  453s
 gen  120  best 0.448  mean 0.367  sel 0.442 (best-so-far 0.442)  sigma 0.050  496s
+gen  130  best 0.460  mean 0.375  sel 0.471 (best-so-far 0.471)  sigma 0.050  540s
+gen  140  best 0.469  mean 0.399  sel 0.450 (best-so-far 0.471)  sigma 0.050  583s
