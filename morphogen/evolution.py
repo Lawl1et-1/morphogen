@@ -10,8 +10,11 @@ guess), `name`.
 """
 from __future__ import annotations
 
+import os
+import pickle
 import time
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
+from pathlib import Path
 
 import numpy as np
 
@@ -35,6 +38,16 @@ class CMAES:
 
     def tell(self, fitness: np.ndarray) -> None:
         self.es.tell(list(self._X), list(-np.asarray(fitness, float)))  # cma minimises
+
+    # `cma` draws from numpy's global generator. Pickling would leave the restored optimiser
+    # with a private copy of it, so save the global state and point `randn` back to it.
+    def __getstate__(self):
+        return {**self.__dict__, "_np_state": np.random.get_state()}
+
+    def __setstate__(self, d):
+        np.random.set_state(d.pop("_np_state"))
+        self.__dict__.update(d)
+        self.es.opts["randn"] = self.es.sm.randn = np.random.randn
 
     @property
     def mean(self) -> np.ndarray:
@@ -155,7 +168,8 @@ class EvoConfig:
         return cls(**{k: v for k, v in d.items() if k in cls.__dataclass_fields__})
 
 
-def evolve(task, cfg: EvoConfig, log=print, x0: np.ndarray | None = None):
+def evolve(task, cfg: EvoConfig, log=print, x0: np.ndarray | None = None,
+           checkpoint: str | Path | None = None, checkpoint_every: int = 25):
     """Run neuroevolution on `task`. Each generation draws NEW initial conditions (shared
     by the whole population), so rules are selected for robustness to the initial noise,
     not for one lucky seed.
@@ -163,6 +177,10 @@ def evolve(task, cfg: EvoConfig, log=print, x0: np.ndarray | None = None):
     Selection of the returned rule: every `reselect_every` generations, the generation's
     best individual and the optimiser mean are re-scored on a fixed set of held-out initial
     conditions (seed 10**6 + run seed); the returned `best` is the top of that list.
+
+    `checkpoint`: file with the complete search state, rewritten every `checkpoint_every`
+    generations. If it exists the run continues from it, with the same result as an
+    uninterrupted run (unit-tested).
     """
     n = task.nca.n_params
     rng = np.random.default_rng(cfg.seed)
@@ -173,9 +191,18 @@ def evolve(task, cfg: EvoConfig, log=print, x0: np.ndarray | None = None):
             "select_gen": [], "select_fit": [], "terms_best": []}
     sel_seed = 10 ** 6 + cfg.seed
     best = {"fitness": -np.inf, "theta": np.asarray(x0, float).copy(), "gen": -1}
-    t0 = time.time()
-    for g in range(cfg.generations):
+    g0, t0 = 0, time.time()
+    checkpoint = Path(checkpoint) if checkpoint else None
+    if checkpoint and checkpoint.exists():
+        with open(checkpoint, "rb") as fh:
+            c = pickle.load(fh)
+        if c["cfg"] != asdict(cfg):
+            raise ValueError(f"{checkpoint} was written by another configuration; delete it to start again")
+        opt, rng, hist, best, g0, t0 = c["opt"], c["rng"], c["hist"], c["best"], c["g"], t0 - c["elapsed"]
+        log(f"resumed from the checkpoint at generation {g0}")
+    for g in range(g0, cfg.generations):
         X = opt.ask()
+        task.set_progress(g / cfg.generations)
         res = task.evaluate(X, seed=int(rng.integers(2 ** 31)))
         f = res["fitness"]
         opt.tell(f)
@@ -189,6 +216,7 @@ def evolve(task, cfg: EvoConfig, log=print, x0: np.ndarray | None = None):
         hist["terms_best"].append({k: float(v[ib]) for k, v in res["terms"].items()})
         if (g + 1) % cfg.reselect_every == 0 or g == cfg.generations - 1:
             cands = np.stack([X[ib], opt.mean])
+            task.set_progress(1.0)  # select on the full fitness
             r = task.evaluate(cands, seed=sel_seed, n_init=cfg.n_select_inits)
             j = int(np.argmax(r["fitness"]))
             hist["select_gen"].append(g)
@@ -198,4 +226,11 @@ def evolve(task, cfg: EvoConfig, log=print, x0: np.ndarray | None = None):
             log(f"gen {g + 1:4d}  best {f[ib]:.3f}  mean {np.mean(f):.3f}  "
                 f"sel {r['fitness'][j]:.3f} (best-so-far {best['fitness']:.3f})  "
                 f"sigma {opt.sigma:.3f}  {time.time() - t0:.0f}s")
+        if checkpoint and (g + 1) % checkpoint_every == 0:
+            tmp = checkpoint.with_name(checkpoint.name + ".tmp")
+            with open(tmp, "wb") as fh:
+                pickle.dump({"cfg": asdict(cfg), "opt": opt, "rng": rng, "hist": hist, "best": best,
+                             "g": g + 1, "elapsed": time.time() - t0}, fh)
+            os.replace(tmp, checkpoint)  # never leaves a half-written checkpoint
+    task.set_progress(1.0)
     return best, hist

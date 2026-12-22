@@ -12,6 +12,7 @@ NCA 256 updates); tests are expressed in multiples of the model's formation time
 """
 from __future__ import annotations
 
+import itertools
 from dataclasses import dataclass
 
 import numpy as np
@@ -80,12 +81,16 @@ def _src(nca, s):
 
 
 class GSModel:
-    def __init__(self, preset: str, device, T_form: int = 6000):
+    """Gray-Scott preset. `binarised`: same dynamics, but the image is thresholded at 0.5, like
+    the almost black-and-white pigment of the evolved rules (fair baseline, M9)."""
+
+    def __init__(self, preset: str, device, T_form: int = 6000, binarised: bool = False):
         self.p = GS_PRESETS[preset]
         self.device, self.T_form = device, T_form
         self.target = preset
         self.n_params = 5 if (self.p.ax_u != 1 or self.p.ax_v != 1) else 4  # F, k, Du, Dv (+aniso)
-        self.name = "Gray-Scott"
+        self.binarised = binarised
+        self.name = "Gray-Scott, binarised" if binarised else "Gray-Scott"
 
     def init(self, n, H, W, seed):
         assert H == W
@@ -103,7 +108,8 @@ class GSModel:
         return s, out
 
     def image(self, s):
-        return gray_scott_visible(s)
+        x = gray_scott_visible(s)
+        return (x > 0.5).float() if self.binarised else x
 
     def erase(self, s, y0, y1, x0, x1):
         s = s.clone()
@@ -168,31 +174,56 @@ class WolpertModel:
 
 
 # ======================================================================== scoring
-def score_images(img, target, wavelength=11.5):
+def score_images(img, target, wavelength=11.5, version=2):
     """Snapshot score of each image (n,) using the training statistics."""
     if target == "flag":
-        return flag_score(img)[0]
-    return pattern_score(img, target, wavelength)[0]
+        return flag_score(img, version)[0]
+    return pattern_score(img, target, wavelength, version)[0]
 
 
 def describe(img, target, wavelength=11.5) -> dict:
     """Morphology summary (means over the batch)."""
     if target == "flag":
         sc, t = flag_score(img)
-        return {"score": float(sc.mean()), "purity": float(t["purity"].mean()),
+        return {"score": float(sc.mean()),
+                "score_v3": float(score_images(img, target, version=3).mean()),
+                "min_frac": float(t["min_frac"].mean()), "purity": float(t["purity"].mean()),
                 "posinfo": float(t["posinfo"].mean()), "profile": float(t["profile"].mean()),
                 "n_segments": float(t["n_segments"].mean()),
-                "frac_3_bands": float((t["n_segments"] == 3).float().mean())}
+                "frac_3_bands": float((t["n_segments"] == 3).float().mean()),
+                "frac_flag": float(has_three_bands(img).float().mean())}
     st = pattern_stats(img, wavelength)
     cs = component_stats(img)
     return {
         "score": float(score_images(img, target, wavelength).mean()),
+        "score_v3": float(score_images(img, target, wavelength, 3).mean()),
         "wavelength": float(st["wavelength"].mean()), "aniso": float(st["aniso"].mean()),
         "euler_density": float(st["euler_density"].mean()), "fill": float(st["fill"].mean()),
         "bimodality": float(st["bimodality"].mean()),
         "n_components": float(cs["n_components"].mean()),
         "largest_frac": float(cs["largest_frac"].mean()),
     }
+
+
+def has_three_bands(labels, min_width: float = 0.1) -> torch.Tensor:
+    """(n,) bool: the column-majority labels form exactly three bands of three different
+    classes, each at least `min_width` of the tissue wide."""
+    maj = _column_major(labels).cpu().numpy()
+    out = []
+    for m in maj:
+        starts = np.r_[0, np.flatnonzero(m[1:] != m[:-1]) + 1]
+        widths = np.diff(np.r_[starts, len(m)])
+        out.append(bool(len(starts) == 3 and len(set(m[starts].tolist())) == 3
+                        and widths.min() >= min_width * len(m)))
+    return torch.tensor(out)
+
+
+def classify_morphology(aniso: float, euler_density: float) -> str:
+    """Pattern type from two statistics (the rule used for the M7 table): oriented power means
+    stripes, many isolated blobs mean spots, anything else is labyrinth-like."""
+    if aniso > 0.5:
+        return "stripes"
+    return "spots" if euler_density > 0.5 else "labyrinth"
 
 
 def normalised_radial_spectrum(img) -> np.ndarray:
@@ -212,6 +243,17 @@ def spectrum_similarity(a: np.ndarray, b: np.ndarray) -> float:
         return float((p[mask] * np.log2(p[mask] / q[mask])).sum())
 
     return 1.0 - np.sqrt(0.5 * kl(a, m) + 0.5 * kl(b, m))
+
+
+def permutation_p(a, b) -> float:
+    """Exact two-sided permutation test on the difference of means of two small samples.
+    With 5 seeds against 5 the smallest possible value is 2/252 = 0.008."""
+    a, b = np.asarray(a, float), np.asarray(b, float)
+    pool, n, tot = np.r_[a, b], len(a), a.sum() + b.sum()
+    obs = abs(a.mean() - b.mean())
+    diffs = [abs(s / n - (tot - s) / len(b))
+             for s in (pool[list(i)].sum() for i in itertools.combinations(range(len(pool)), n))]
+    return float(np.mean(np.array(diffs) >= obs - 1e-12))
 
 
 # ======================================================================== tests

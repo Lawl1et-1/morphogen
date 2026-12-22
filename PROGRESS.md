@@ -50,3 +50,20 @@ Environment: `.venv` (torch 2.6.0+cu124). Recreate with
 - Demo: method and key-results sections, EN | FR and Light | Dark toggles (English + light by default).
 - Fresh-venv install from requirements.txt and a clean clone checked; one Gray-Scott test made
   device-independent (DECISIONS.md); 38 tests pass on CPU-only and CUDA installs.
+
+## Improvement pass M9 / M10 (started 2026-12-21)
+
+Every step skips finished work, so after an interruption rerun the same command.
+Prefix: `$env:PYTHONUTF8=1; .venv\Scripts\python -u`.
+
+| step | command | status |
+|---|---|---|
+| Fair baseline, fitness v3 checks | `experiments\m9_fair_baseline.py` | DONE |
+| Pilot (3 arms, seeds 100 101) | `experiments\m9_budget.py run --arm <cma_v2/cma_v3/oes_v3> --seeds 100 101`, then `choose` | DONE: OpenAI-ES v3 (0.469 / 0.460 / 0.447) |
+| Winner on 3 targets, 5 seeds | `experiments\m9_budget.py final --targets <t> --seeds <s>` (finished seeds are skipped, interrupted ones continue from their checkpoint), then `aggregate` | DONE (v2 fitness: spots 0.53, stripes 0.50, labyrinth 0.51) |
+| Backprop baseline, 3 seeds | `experiments\m10_backprop.py --seeds 0 1 2` (plain), and the same with `--recover --name backprop_spots_recover`; both resume from their checkpoint | DONE |
+| Flag v3 pilot, 2 seeds | `experiments\evolve.py --config configs\flag_v3.yaml` | DONE: third band in both seeds |
+| Flag v3, other seeds | the same with `--seeds 0 3 4`, then once with `--seeds 0 1 2 3 4` for the summary | DONE: 3/5 seeds with three clean bands |
+| M5 / M6 on the new flags | `--suffix _v3 --targets flag`, `--out m5_compare_flag_v3` / `--out m6_interpret_flag_v3 --skip-gs` | DONE |
+| M5 / M6 on the new rules | `experiments\m5_compare.py --suffix _b600 --out m5_compare_b600 --targets <t>`, then `experiments\m6_interpret.py --suffix _b600 --out m6_interpret_b600 --skip-gs --targets <t>` | DONE |
+| README, demo, FINAL_SUMMARY, push | | DONE |

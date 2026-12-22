@@ -182,3 +182,140 @@ stripe-like domain (anisotropy 0.64), and with only 3 samples that flips the mea
 expected ranking (labyrinth ≈ 0.80 vs stripes ≈ 0.62-0.66), identically on torch 2.6 and 2.16. The
 fixture now always runs on CPU (same samples on every machine) with 8 samples instead of 3. No
 reported result depends on this test; M1/M5 numbers were computed separately on more samples.
+
+## M9 — improvement pass (2026-12-21)
+- **All v1 results stay where they are.** New runs: `pilot_*`, `<target>_b600`, `flag_v3*`,
+  `backprop_spots`; new analyses go to `results/m9_*`.
+- **Fair baseline** (`experiments/m9_fair_baseline.py`, same 16 samples as M5). Binarising the
+  Gray-Scott patterns at 0.5 lowers their v2 score: spots 0.90 → 0.75, stripes 0.89 → 0.78,
+  labyrinth 0.81 → 0.72. The arrangement is unchanged; the loss is the spectral term (spots
+  0.95 → 0.75), because sharp edges put power in the harmonics. Both numbers are reported.
+- **Fitness v3 (patterns)** = v2 without bimodality, other shape weights divided by 0.8. Checks:
+  every preset ranks first on its own target, smooth and binarised; pixel noise scores
+  0.03–0.06 (v2: 0.04–0.07). v3 raises smooth GS (0.94 / 0.94 / 0.86) and leaves binarised GS
+  where it was (0.75 / 0.78 / 0.71), so it can reward smooth pigment but does not require it.
+- **Pilot rule, fixed before any pilot run**: arms CMA-ES v2, CMA-ES v3, OpenAI-ES v3 (σ=0.05,
+  lr 0.03 as in M7), spots, pop 64 × 600 generations. Each arm's rules are scored under v2 and
+  v3 on 32 initial conditions (seed 3,000,000) used neither in training, checkpoint selection
+  nor testing. The arm with the highest mean of (v2 + v3)/2 wins; averaging both metrics avoids
+  favouring the arms trained on v3. Two seeds per arm is a small sample: the pilot picks a
+  setup, it does not prove one is better.
+- **Pilot seeds are 100 and 101**, not 0 and 1: reusing pilot seeds in the final 5 would bias
+  the final mean upward, since the arm is chosen because those seeds did well.
+- **Flag v3** = v2 × min(1, smallest class fraction / 0.25). The gate fades in linearly over
+  the first half of a run warm-started from the same seed's two-band v2 rule. Checkpoint
+  selection and testing always use the full gate.
+- **Flag v3 pilot, fixed before running** (`configs/flag_v3.yaml`): seeds 1 and 2, the first two
+  seeds with a two-band v2 rule (seed 0 makes three ragged bands). σ₀ = 0.05: with random steps
+  of that size the population keeps about half of the rule's v2 score (0.52 → 0.29, 0.51 → 0.26),
+  while σ = 0.2 destroys it (0.12, 0.09). Under the full gate the v2 rules score 0.01–0.12, so
+  two bands stop being a good solution. **A third band counts as appeared** if at least half of
+  the 16 test inits show exactly three column-majority bands of three different classes, each at
+  least 10 % of the width (`analysis.has_three_bands`), in at least one of the two seeds. Only then are the other seeds run.
+- **BLAS threads limited to 2 per process** for the new runs: with 8 threads and several
+  processes the CMA-ES eigendecomposition took 0.6 s per generation instead of 0.05 s. Speed
+  only; pilots started before this were stopped after 2 minutes and restarted from scratch.
+- **Rejected speed-up**: folding the NCA step into batched matrix products instead of grouped
+  convolutions gives the same numbers (max difference 3e-6) but is slower on this GPU
+  (23–31 ms against 16–18 ms per step under the same load). The engine is unchanged.
+- **M5 also evaluates Gray-Scott binarised at 0.5** as a full extra row (persistence, regrowth,
+  noise, bigger grids), not only its score.
+- **Backprop loss, first version was incomplete**: a 100-step check on development seed 100 gave
+  a training loss of 0.14 but a true fitness of 0.04. On the evolved spot rules the soft and the
+  true snapshot scores agree (0.54 / 0.58, 0.46 / 0.53, 0.60 / 0.62, same order), so the gap was the
+  `alive` term, which the loss ignored. Added as a ramp on the state before the clamp. The state
+  clamp now also passes 10 % of the gradient for pinned entries: at learning rate 1e-2 a rule had
+  reached a state with exactly zero gradient. The forward dynamics are unchanged (unit-tested).
+- **Backprop learning rate**, chosen on development seed 100 (400 steps, 2 initial conditions, v3
+  loss, same starting rule): best true fitness on the selection inits 0.13 at 1e-3, 0.38 at 2e-3,
+  **0.52 at 4e-3**, 0.44 at 8e-3. The three reported seeds use 4e-3.
+- **Interruption (23:27–23:45)**: the laptop ran on battery and cut the GPU to under half its clock
+  (about 6× slower), so the pilots were paused in memory for about two minutes and resumed when it
+  was plugged in again. Results are unaffected; the wall times of those runs are not
+  representative.
+- **Checkpoints added**: `evolve` saves its complete state every 25 generations and an interrupted
+  run continues with the same result as an uninterrupted one (unit-tested for all three
+  optimisers). `cma` needed a fix: a restored optimiser keeps a private copy of numpy's global
+  random generator, so its samples differed from the second generation on.
+- **Pilot result** (fitness on the 32 validation inits, seeds 100 / 101; mean of v2 and v3):
+  OpenAI-ES v3 **0.469** (0.37 / 0.56), CMA-ES v2 0.460 (0.43 / 0.49), CMA-ES v3 0.447 (0.43 / 0.46).
+  The fixed rule selects OpenAI-ES v3. The margin (0.009) is far smaller than the spread between
+  its two seeds, so this is a choice, not evidence that it is better. Two things did not help:
+  v3 alone did not improve CMA-ES, and CMA-ES v3 had stopped moving by generation 400 (step size
+  0.007), so its result is not limited by the number of generations.
+- **New spot rules (OpenAI-ES, 64 × 600, v3)**: test fitness 0.57, 0.38, 0.57, 0.56, 0.56. Against the
+  first rules: 0.40 → 0.53 under v2 and 0.39 → 0.53 under v3 (permutation p = 0.04), pattern score
+  0.55 → 0.63. Seed 1 did not improve and scores lower on the 256² grid (0.43) than at 64² (0.53).
+- **"Not Turing" needs a qualification for the new spot rules.** Three of five have no uniform steady
+  state inside the state range (0 found from 48 starts, confirmed with 1,000), so linear stability
+  theory does not apply to them. Seed 1 is unstable without coupling, like the first rules. Seed 2 meets
+  the formal Turing criterion (growth 0.88 per step without coupling, up to 4.6 with it), but its
+  fastest-growing wavelength is 2.1 px, the grid scale, against 10.8 px observed, and the uniform
+  dynamics end far from that state (distance 7.6). Reported as such, not as a Turing pattern.
+- **Gradient inputs matter less**: 1/5 new spot rules loses its pattern without them (first rules: 3/5).
+- **New stripe and labyrinth rules** (test fitness on v3): stripes 0.51, 0.50, 0.49, 0.46, 0.53; labyrinth
+  0.54, 0.51, 0.53, 0.54, 0.40. Before/after under v2: 0.40 → 0.50 (p = 0.008) and 0.38 → 0.51
+  (p = 0.024); the same under v3. One of five seeds stays weak for spots and for labyrinths.
+- **Budget or setup?** Selection fitness at the old budget (12,800 evaluations = generation 200) and at
+  the end: spots 0.40 (first rules) → 0.45 → 0.53, stripes 0.42 → 0.49 → 0.52, labyrinth 0.39 → 0.47 → 0.52.
+  So the larger budget explains most of the gain for spots only. "Setup" is optimiser, population and
+  fitness version together; this experiment does not separate them. The curves are nearly flat after
+  about 25,000 evaluations, so a still larger budget is unlikely to help much.
+- **Backprop trainer fixed after 400 of 3,000 steps, all three seeds restarted.** Seed 1 reached a perfectly
+  uniform tissue, where the anisotropy term is sqrt(0) and has no gradient. One such sample out of four
+  made the whole gradient of that seed undefined, so its steps were skipped and it could not recover.
+  The training version now adds 1e-12 under the root (the reported metric is unchanged), with a test.
+  Same seeds, learning rate and length as planned; no seed was replaced.
+- **Turing criterion over all 15 new rules**: 9 are unstable without coupling (all first rules were), 4 have
+  no uniform steady state (spots 0, 3, 4; labyrinth 1), 2 meet the formal criterion (spots 2, and
+  labyrinth 3 at the very state its uniform dynamics settle into, growth 0.99 without coupling and 4.96
+  with it). In all 11 rules with a steady state linear theory predicts 1.4–2.6 px; the patterns have
+  10.6–12.8 px. The README therefore says "linear theory does not set the wavelength" and no longer
+  "never a Turing instability" for the new rules.
+- **Other mechanism numbers, first → new rules**: reaction + linear diffusion explains 0.41–0.70 → 0.49–0.80
+  of the update. Without gradient inputs every stripe rule still fails (5/5); spots 3/5 → 1/5;
+  labyrinth 1/5 → 1/5 (partial). Without the Laplacian all 15 fail, as before.
+- **A second backprop run with collapse recovery** (`backprop_spots_recover`), added after seeing the plain
+  run at step 1,000: seeds 0 and 2 had reached 0.31 and 0.17 and then fallen into a blank tissue, where the
+  gradient is exactly zero, so they could not return. A baseline weakened by a known, standard training
+  problem would make evolution look better than it is. The recovery rule was fixed before the run and is the
+  same for all seeds: if the selection fitness drops below half of the best so far (and the best is above
+  0.05), go back to the best rule and halve that seed's learning rate. Seeds and all other settings are
+  unchanged. The plain run is kept and both are reported.
+- **Flag pilot: the third band appeared.** Gated fitness, warm start from the two-band rules, 64 × 600.
+  Seed 2: 0.64, three clean bands on 16/16 test inits. Seed 1: 0.51, 15/16, with a ragged white-red
+  boundary; on 16 other inits (the CPU random stream) it passes on 11, so it is close to the limit of the
+  check. The first rules score 0.04 ± 0.04 on the same gated metric and pass on none. The criterion fixed
+  before the pilot (at least half of the inits in at least one seed) is met, so seeds 0, 3 and 4 are run
+  with the same settings and all five are reported.
+- **Backprop with recovery** (same seeds): test fitness v3 0.35, 0.64, 0.18; makes spots 1/3. Seed 1 is the highest
+  spot fitness of the project, again with smooth pigment (bimodality 0.74): thresholded, its score falls from 0.77 to
+  0.62, against 0.66 for the best evolved rule. Conclusion for the README: 0.57 is not a hard limit of the network,
+  but most of the extra comes from smooth pigment, and gradient training was less reliable here than evolution.
+- **Plain backprop run** (spots, seeds 0–2): test fitness v3 0.31, 0.60, 0.21. Seed 1 has the highest spot
+  fitness of the project, but not the best spots: it draws a mix of spots and long smooth stripes (it passes
+  the morphology test only because isolated pieces are counted). Its pigment is smooth (bimodality 0.70, evolved
+  rules 0.98–1.00). Thresholded at 0.5 its score falls from 0.71 to 0.56, below the evolved rules (0.65). So the
+  binarised score is reported next to every backprop number. Seed 2 makes stripes. In seed 0 the gradient was
+  infinite at every check from step 1,600 to 3,000, so its steps were skipped and the rule stopped changing.
+- **Flag v3, all five seeds**: test fitness 0.30, 0.51, 0.64, 0.34, 0.70. Three clean bands on 6, 69, 100, 0
+  and 100 % of the 16 inits, so 3/5 seeds pass (first rules 0/5). Seed 0 makes a ragged third band with red
+  leaking into the blue; seed 3 makes diagonal red-white stripes next to blue. The gated fitness rises from
+  0.04 to 0.50 (p = 0.008) and the v2 snapshot score from 0.64 to 0.81 (p = 0.04), but the v2 fitness does not
+  (0.50 to 0.52, p = 0.83): it includes persistence, and the new bands keep moving. These rules had a warm
+  start, so in total 12,800 + 38,400 evaluations. For seed 1 the pass rate depends on the inits (69 % here,
+  94 % on the inits of the pilot check); the lower number is reported.
+- **How long the third band lasts** (`experiments/m9_flag_bands.py`). The v2 score cannot tell, because two bands already
+  score about 0.65, so the strict three-band test was applied after 1, 2, 4 and 8 T and after damage. Only seed 4 keeps
+  its bands (16/16 at 8 T, 16/16 after erasing the middle third). Seed 2 goes 100, 88, 75, 0 %, seed 1 69, 44, 0, 0 %.
+  "3/5 solved" would overstate this, so the README says "partly solved, one lasting flag".
+- **New flags, M5 and M6**: score 0.80 ± 0.12 (first 0.64), persistence 0.55 ± 0.23 (first 0.66), damage recovery 1/5.
+  Gradients and Laplacian are needed by all five (≤ 0.19 without). Nothing measured explains why only seed 4 heals.
+- **Reproducibility check**: all 40 main rules were measured again. 39 give the stored test fitness to five decimals.
+  `flag_v3/seed0` gives 0.307 instead of 0.303 (and 0 instead of 1 of 16 inits with three bands). cuDNN's algorithm
+  choice and GPU sharing were tested and are not the cause; it was not found. The stored value is kept in the tables.
+- **Long runs of the spot rules** (`experiments/m10_long_run.py`). Found while checking the demo: the best backprop rule
+  grew checkerboard patches after a few formation times. It is the rule, not the JavaScript: in PyTorch its score goes
+  0.77, 0.65, 0.07, 0.01, 0.01 at 1, 2, 4, 8, 16 T. The best rule of the plain run becomes stripes (0.71 to 0.46). New
+  evolved seeds 0, 2, 3, 4 stay at 0.64–0.68; seed 1 moves between 0.38 and 0.53. The conclusion on backprop was
+  changed accordingly, and the demo says that this rule breaks down.

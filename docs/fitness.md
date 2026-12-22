@@ -80,6 +80,32 @@ The spectrum multiplies everything else. In a first version it was one additive 
 among five, and evolution found high-contrast pixel noise that collected the isotropy,
 fill and bimodality terms (score ≈ 0.3) with no spatial structure (DECISIONS.md, M2).
 
+### Version 3: no bimodality term
+Everything above is **v2**, the fitness of the first runs. **v3** drops bimodality and divides
+the other weights by 0.8:
+
+| weights (v3) | orientation | topo | fill |
+|---|---|---|---|
+| spots | 0.3125 | 0.50 | 0.1875 |
+| stripes | 0.5625 | 0.25 | 0.1875 |
+| labyrinth | 0.375 | 0.4375 | 0.1875 |
+
+Why: bimodality rewards a pure black/white image, while the sharp edges of such an image put
+power in the harmonics of k*, which `spec` counts as power in the wrong place. The two terms
+pull against each other. Effect on the baseline (`experiments/m9_fair_baseline.py`, 16 samples,
+mean score on the preset's own target):
+
+| target | GS smooth, v2 | GS binarised, v2 | GS smooth, v3 | GS binarised, v3 |
+|---|---|---|---|---|
+| spots | 0.90 | 0.75 | 0.94 | 0.75 |
+| stripes | 0.89 | 0.78 | 0.94 | 0.78 |
+| labyrinth | 0.81 | 0.72 | 0.86 | 0.71 |
+
+Under v3, smooth and binarised presets still rank first on their own target, and pixel noise
+scores 0.03–0.06. Because v3 raises the score of smooth patterns by itself, rules are always
+compared under both versions (`experiments/m9_before_after.py`). A run stores its version in
+`task.fitness_version` (missing = 2).
+
 ### Sanity check on the classical patterns
 Gray-Scott presets (M1, L = 64, mean of 8 runs) scored with each target's snapshot score:
 
@@ -108,7 +134,7 @@ DECISIONS.md M4); reported images and the persistence term use the hard argmax.
 | profile | `1 − mean_x TV(col(x), ideal(x))`, ideal = three equal contiguous bands, maximised over the 6 orderings of the classes |
 
 ```
-score = sqrt(posinfo · profile)                  (v2, used for all reported runs)
+score = sqrt(posinfo · profile)                  (v2)
 ```
 
 Reference values (hard labels, 32 × 64): perfect flag 1.00, flag shifted by 10 columns
@@ -116,6 +142,13 @@ Reference values (hard labels, 32 × 64): perfect flag 1.00, flag shifted by 10 
 0.08, a single uniform class 0.00. Any assignment of the three labels to the three bands is
 accepted (the target is "three bands", not a particular colour order). The Wolpert
 baseline scores 1.00.
+
+**Version 3: class-fraction gate.** Two bands score 0.65 under v2, a comfortable local optimum.
+v3 multiplies the v2 score by `min(1, f_min / 0.25)`, where f_min is the smallest class fraction
+of the whole tissue. Two bands then score ≈ 0, noise and uniform tissue still score ≈ 0, and a
+perfect flag (f_min = 1/3) keeps 1.00. During training the gate fades in:
+`score = v2 · (1 − λ + λ · gate)` with λ growing linearly from 0 to 1 over the first half of
+the run, which starts from a two-band rule. Checkpoint selection and testing use λ = 1.
 
 **History.** v1 was `0.3 · purity + 0.3 · coverage + 0.4 · band` (purity = mean majority
 fraction per column, coverage = label entropy, band = run-length test on the column

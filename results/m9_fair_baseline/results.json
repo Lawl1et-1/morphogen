@@ -1,0 +1,189 @@
+{
+  "own_target": {
+    "spots": {
+      "smooth_v2": {
+        "mean": 0.89692,
+        "std": 0.0089,
+        "spec": 0.94508,
+        "shape": 0.92719
+      },
+      "smooth_v3": {
+        "mean": 0.93742,
+        "std": 0.00965,
+        "spec": 0.94508,
+        "shape": 0.98841
+      },
+      "binarised_v2": {
+        "mean": 0.74638,
+        "std": 0.00857,
+        "spec": 0.75015,
+        "shape": 0.99279
+      },
+      "binarised_v3": {
+        "mean": 0.74544,
+        "std": 0.00966,
+        "spec": 0.75015,
+        "shape": 0.99099
+      }
+    },
+    "stripes": {
+      "smooth_v2": {
+        "mean": 0.89468,
+        "std": 0.019,
+        "spec": 0.95728,
+        "shape": 0.90646
+      },
+      "smooth_v3": {
+        "mean": 0.93979,
+        "std": 0.02184,
+        "spec": 0.95728,
+        "shape": 0.97375
+      },
+      "binarised_v2": {
+        "mean": 0.78161,
+        "std": 0.01849,
+        "spec": 0.79444,
+        "shape": 0.97673
+      },
+      "binarised_v3": {
+        "mean": 0.7784,
+        "std": 0.02101,
+        "spec": 0.79444,
+        "shape": 0.97091
+      }
+    },
+    "labyrinth": {
+      "smooth_v2": {
+        "mean": 0.81375,
+        "std": 0.0338,
+        "spec": 0.92599,
+        "shape": 0.83583
+      },
+      "smooth_v3": {
+        "mean": 0.8579,
+        "std": 0.03884,
+        "spec": 0.92599,
+        "shape": 0.90434
+      },
+      "binarised_v2": {
+        "mean": 0.71567,
+        "std": 0.01956,
+        "spec": 0.75707,
+        "shape": 0.92688
+      },
+      "binarised_v3": {
+        "mean": 0.70603,
+        "std": 0.02279,
+        "spec": 0.75707,
+        "shape": 0.9086
+      }
+    }
+  },
+  "matrix": {
+    "smooth_v2": {
+      "spots": {
+        "spots": 0.89692,
+        "stripes": 0.46418,
+        "labyrinth": 0.65435
+      },
+      "stripes": {
+        "spots": 0.43609,
+        "stripes": 0.89468,
+        "labyrinth": 0.00593
+      },
+      "labyrinth": {
+        "spots": 0.55752,
+        "stripes": 0.62524,
+        "labyrinth": 0.81375
+      }
+    },
+    "binarised_v2": {
+      "spots": {
+        "spots": 0.74638,
+        "stripes": 0.39985,
+        "labyrinth": 0.55405
+      },
+      "stripes": {
+        "spots": 0.40293,
+        "stripes": 0.78161,
+        "labyrinth": 0.00575
+      },
+      "labyrinth": {
+        "spots": 0.50374,
+        "stripes": 0.55498,
+        "labyrinth": 0.71567
+      }
+    },
+    "smooth_v3": {
+      "spots": {
+        "spots": 0.93742,
+        "stripes": 0.3965,
+        "labyrinth": 0.63421
+      },
+      "stripes": {
+        "spots": 0.36656,
+        "stripes": 0.93979,
+        "labyrinth": 0.00594
+      },
+      "labyrinth": {
+        "spots": 0.5364,
+        "stripes": 0.62106,
+        "labyrinth": 0.8579
+      }
+    },
+    "binarised_v3": {
+      "spots": {
+        "spots": 0.74544,
+        "stripes": 0.31227,
+        "labyrinth": 0.50503
+      },
+      "stripes": {
+        "spots": 0.30505,
+        "stripes": 0.7784,
+        "labyrinth": 0.00539
+      },
+      "labyrinth": {
+        "spots": 0.44041,
+        "stripes": 0.50445,
+        "labyrinth": 0.70603
+      }
+    }
+  },
+  "noise": {
+    "v2": {
+      "uniform": {
+        "spots": 0.0527,
+        "stripes": 0.04209,
+        "labyrinth": 0.05737
+      },
+      "binary 50 %": {
+        "spots": 0.06102,
+        "stripes": 0.05022,
+        "labyrinth": 0.06586
+      },
+      "binary 20 %": {
+        "spots": 0.06263,
+        "stripes": 0.04366,
+        "labyrinth": 0.05972
+      }
+    },
+    "v3": {
+      "uniform": {
+        "spots": 0.05199,
+        "stripes": 0.03873,
+        "labyrinth": 0.05783
+      },
+      "binary 50 %": {
+        "spots": 0.05407,
+        "stripes": 0.04057,
+        "labyrinth": 0.06012
+      },
+      "binary 20 %": {
+        "spots": 0.05625,
+        "stripes": 0.03255,
+        "labyrinth": 0.05262
+      }
+    }
+  },
+  "every_preset_first_on_own_target": true
+}

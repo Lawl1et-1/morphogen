@@ -1,0 +1,25 @@
+{
+  "name": "pilot_cma_v3",
+  "seed": 100,
+  "algo": "cmaes",
+  "n_params": 656,
+  "selection_fitness": 0.4455000162124634,
+  "selected_at_gen": 519,
+  "test_fitness_mean": 0.4398677945137024,
+  "test_fitness_std": 0.011861390434205532,
+  "test_terms": {
+    "spec": 0.5778863430023193,
+    "bimodality": 0.9852612018585205,
+    "contrast_gate": 1.0,
+    "iso": 0.9216721057891846,
+    "topo": 0.9792413711547852,
+    "fill": 1.0,
+    "shape": 0.9651432037353516,
+    "stability": 0.7724082469940186,
+    "alive": 0.8702659606933594,
+    "score_T": 0.5637410879135132,
+    "score_T2": 0.6069619059562683
+  },
+  "wall_time_s": 3841.660602092743,
+  "evaluations": 38400
+}

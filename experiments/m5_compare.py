@@ -6,6 +6,10 @@ inits), one-shot noise perturbation, damage/regrowth, persistence (8 x T_form), 
 (128, 256 for patterns; width 96/128 for the flag), number of parameters.
 
     python experiments/m5_compare.py [--targets spots stripes labyrinth flag] [--quick]
+    python experiments/m5_compare.py --suffix _b600 --out m5_compare_b600   # new rules
+
+Gray-Scott is evaluated twice: smooth, and thresholded at 0.5 (the evolved pigment is almost
+black and white). Several targets can run in parallel, one process per target.
 """
 from __future__ import annotations
 
@@ -20,11 +24,12 @@ from morphogen.analysis import (EvalSpec, GSModel, NCAModel, WolpertModel, damag
                                 formed, long_run_test, normalised_radial_spectrum,
                                 perturb_test, score_images, spectrum_similarity)
 from morphogen.runs import load_run
-from morphogen.utils import RESULTS, get_device, load_json, save_json, seed_everything
+from morphogen.utils import RESULTS, get_device, load_json, seed_everything, update_json
 from morphogen.viz import (hstack_frames, label_frame, labels_to_rgb, montage, save_gif, to_rgb,
                            upscale)
 
 OUT = RESULTS / "m5_compare"
+TARGETS = ("spots", "stripes", "labyrinth", "flag")
 
 
 def rgb(model, img):
@@ -102,15 +107,20 @@ def emergence_side_by_side(models, target, path):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--targets", nargs="*", default=["spots", "stripes", "labyrinth", "flag"])
+    ap.add_argument("--targets", nargs="*", default=list(TARGETS))
+    ap.add_argument("--suffix", default="", help="analyse runs/<target><suffix>, e.g. _b600")
+    ap.add_argument("--out", default=None, help="output folder under results/")
     ap.add_argument("--quick", action="store_true")
     args = ap.parse_args()
+    if args.out:
+        global OUT
+        OUT = RESULTS / args.out
     seed_everything(0)
     dev = get_device()
     OUT.mkdir(parents=True, exist_ok=True)
     allres = load_json(OUT / "results.json") if (OUT / "results.json").exists() else {}
     for target in args.targets:
-        base = RESULTS / "runs" / target
+        base = RESULTS / "runs" / (target + args.suffix)
         seeds = sorted(int(p.name[4:]) for p in base.glob("seed*") if (p / "summary.json").exists())
         if not seeds:
             print(f"no runs for {target}")
@@ -123,6 +133,12 @@ def main():
         print(f"[{target}] classical score {r['stats_L64']['score']:.3f} window before "
               f"{d['window_before']:.2f} rest x1 {d['rest_window_x1']:.2f} t80 {d['rest_t80']}"
               f" reseed x1 {d['reseed_window_x1']:.2f}")
+        if target != "flag":
+            r, _, _ = evaluate_model(GSModel(target, dev, binarised=True), target, args.quick)
+            r["spectrum_similarity_to_classical"] = spectrum_similarity(
+                np.array(r["spectrum"]), np.array(res_t["classical"]["spectrum"]))
+            res_t["classical_binarised"] = r
+            print(f"[{target}] classical, binarised: score {r['stats_L64']['score']:.3f}")
         best_seed, best_score, nca_models = None, -1, {}
         for sd in seeds:
             cfg, nca, task, theta = load_run(base / f"seed{sd}", dev)
@@ -133,6 +149,8 @@ def main():
             if target != "flag":
                 r["spectrum_similarity_to_classical"] = spectrum_similarity(
                     np.array(r["spectrum"]), np.array(res_t["classical"]["spectrum"]))
+                r["spectrum_similarity_to_binarised"] = spectrum_similarity(
+                    np.array(r["spectrum"]), np.array(res_t["classical_binarised"]["spectrum"]))
             res_t["nca"][str(sd)] = r
             nca_models[sd] = m
             d = r["damage"]
@@ -142,8 +160,7 @@ def main():
             if r["stats_L64"]["score"] > best_score:
                 best_seed, best_score = sd, r["stats_L64"]["score"]
         res_t["best_seed"] = best_seed
-        allres[target] = res_t
-        save_json(allres, OUT / "results.json")
+        allres = update_json(OUT / "results.json", {target: res_t}, order=TARGETS)
         # visuals: best NCA seed vs classical
         bm = nca_models[best_seed]
         bm.name = "evolved NCA"
@@ -200,7 +217,11 @@ def make_tables(allres):
         r1 = row(c["name"], [c], c["n_params"])
         r1[5] = "1 (ref)" if target != "flag" else "–"
         r2 = row(f"NCA ({len(ncas)} seeds)", ncas, ncas[0]["n_params"])
-        for r in (r1, r2):
+        rows = [r1, r2]
+        if "classical_binarised" in rt:
+            b = rt["classical_binarised"]
+            rows.insert(1, row(b["name"], [b], b["n_params"]))
+        for r in rows:
             lines.append("| " + " | ".join(r) + " |")
             rows_png.append(r)
     md = "\n".join(lines)

@@ -1,0 +1,52 @@
+{
+  "device": "auto",
+  "seeds": [
+    1,
+    2
+  ],
+  "nca": {
+    "channels": 8,
+    "hidden": 16,
+    "neighbourhood": 3,
+    "fire_rate": 0.5,
+    "dt": 1.0,
+    "bound": 5.0,
+    "padding": "cylinder",
+    "source_channel": 7,
+    "visible": [
+      0,
+      1,
+      2
+    ],
+    "init_noise": 0.1
+  },
+  "task": {
+    "target": "flag",
+    "wavelength": 11.5,
+    "height": 32,
+    "width": 64,
+    "steps": 256,
+    "extra_steps": 128,
+    "n_init": 4,
+    "chunk": 64,
+    "fitness_version": 3,
+    "flag_gate_ramp": 0.5
+  },
+  "evo": {
+    "algo": "cmaes",
+    "popsize": 64,
+    "generations": 600,
+    "sigma": 0.05,
+    "reselect_every": 10,
+    "n_select_inits": 8
+  },
+  "eval": {
+    "test_seed": 2000000,
+    "n_test_inits": 16,
+    "gif_every": 4
+  },
+  "name": "flag_v3",
+  "warm_start": "flag",
+  "seed": 0,
+  "n_params": 656
+}

@@ -85,7 +85,7 @@ def spectral_band_score(x: torch.Tensor, wavelength: float, width: float = 0.25)
 
 
 def orientation_anisotropy(x: torch.Tensor, wavelength: float | None = None,
-                           width: float = 0.35) -> torch.Tensor:
+                           width: float = 0.35, eps: float = 0.0) -> torch.Tensor:
     """|<exp(2 i theta)>| of spectral power (optionally weighted around the target
     wavelength). 0 = isotropic (spots, labyrinths), 1 = perfectly parallel stripes."""
     N, H, W = x.shape
@@ -98,7 +98,8 @@ def orientation_anisotropy(x: torch.Tensor, wavelength: float | None = None,
     Pw = P * w
     c = (Pw * torch.cos(2 * th)).sum((-2, -1))
     s = (Pw * torch.sin(2 * th)).sum((-2, -1))
-    return torch.sqrt(c ** 2 + s ** 2) / Pw.sum((-2, -1)).clamp(min=1e-12)
+    # eps > 0 only when training by backprop: sqrt(0) has no gradient on a uniform field
+    return torch.sqrt(c ** 2 + s ** 2 + eps) / Pw.sum((-2, -1)).clamp(min=1e-12)
 
 
 def stripe_angle(x: torch.Tensor) -> torch.Tensor:
@@ -214,6 +215,13 @@ TARGET_WEIGHTS = {
     "stripes": {"aniso": 0.45, "topo": 0.20, "fill": 0.15, "bimodality": 0.20},
     "labyrinth": {"iso": 0.30, "topo": 0.35, "fill": 0.15, "bimodality": 0.20},
 }
+# Pattern fitness v3 = v2 without the bimodality term, remaining weights renormalised.
+# Bimodality rewards a binary image, whose sharp edges put power in the harmonics that the
+# spectral term penalises, so the two terms pull against each other (see DECISIONS.md).
+TARGET_WEIGHTS_V3 = {
+    t: {k: v / (1 - w["bimodality"]) for k, v in w.items() if k != "bimodality"}
+    for t, w in TARGET_WEIGHTS.items()
+}
 SPEC_WIDTHS = (0.25, 0.6)  # narrow + wide log-wavenumber bands (wide = shaping signal)
 SHAPE_FLOOR = 0.3          # score = gate * spec * (SHAPE_FLOOR + (1-SHAPE_FLOOR) * shape)
 # Labyrinth v2: isotropy is a multiplicative gate (1 for aniso <= 0.4, Gaussian fall-off
@@ -249,13 +257,13 @@ def pattern_terms(x: torch.Tensor, target: str, wavelength: float) -> dict[str, 
     return t
 
 
-def pattern_score(x: torch.Tensor, target: str, wavelength: float):
-    """Static score of a snapshot in [0, 1]:
+def pattern_score(x: torch.Tensor, target: str, wavelength: float, version: int = 2):
+    """Static score of a snapshot in [0, 1] (version 2 = original, 3 = no bimodality):
         contrast_gate * spec * (SHAPE_FLOOR + (1 - SHAPE_FLOOR) * sum_k w_k * term_k)
     The spectrum is a multiplicative gate: without structure at the target wavelength
     nothing else counts (otherwise high-contrast pixel noise scores ~0.3, see DECISIONS)."""
     t = pattern_terms(x, target, wavelength)
-    w = TARGET_WEIGHTS[target]
+    w = {2: TARGET_WEIGHTS, 3: TARGET_WEIGHTS_V3}[version][target]
     shape = sum(w[k] * t[k] for k in w)
     t["shape"] = shape
     score = t["contrast_gate"] * t["spec"] * (SHAPE_FLOOR + (1 - SHAPE_FLOOR) * shape)
@@ -340,19 +348,30 @@ def flag_positional_info(labels: torch.Tensor, n_classes: int = 3) -> torch.Tens
     return ((h - h_cond) / math.log(n_classes)).clamp(0, 1)
 
 
-def flag_score(labels: torch.Tensor, version: int = 2):
+FLAG_MIN_FRAC = 0.25  # smallest class fraction that gets full credit in flag v3
+
+
+def flag_score(labels: torch.Tensor, version: int = 2, gate_strength: float = 1.0):
     """v2 (default): score = sqrt(positional_info * profile).
     positional_info (mutual information of class and column) is 0 for both easy
     non-solutions - salt-and-pepper noise (v1 exploit) and a single uniform class
     (the first v2 attempt) - and grows with any x-dependent structure; profile
     (best column-profile match to three equal bands) adds order and contiguity.
-    Noise -> ~0, uniform -> 0, two bands -> 0.65, many thin bands -> ~0.6, flag -> 1."""
+    Noise -> ~0, uniform -> 0, two bands -> 0.65, many thin bands -> ~0.6, flag -> 1.
+    v3: v2 times a gate on the smallest class fraction, min(1, f_min / 0.25), so a tissue
+    that leaves one class out scores 0. `gate_strength` in [0, 1] fades the gate in
+    (0 = v2, 1 = full gate); reported v3 scores always use 1."""
     t = flag_terms(labels)
     if version == 1:
         return sum(FLAG_WEIGHTS[k] * t[k] for k in FLAG_WEIGHTS), t
     t["posinfo"] = flag_positional_info(labels)
     t["profile"] = flag_profile_match(labels)
-    return (t["posinfo"] * t["profile"]).clamp(min=0).sqrt(), t
+    score = (t["posinfo"] * t["profile"]).clamp(min=0).sqrt()
+    t["min_frac"] = _class_maps(labels).mean((1, 2)).min(-1).values
+    if version == 3:
+        gate = (t["min_frac"] / FLAG_MIN_FRAC).clamp(0, 1)
+        score = score * (1 - gate_strength + gate_strength * gate)
+    return score, t
 
 
 # ------------------------------------------------------------------ combined

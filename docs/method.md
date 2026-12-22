@@ -27,7 +27,8 @@ the rule would be an explicit-Euler reaction–(cross-)diffusion system
 ## 2. Search: neuroevolution, no gradients
 
 Rule parameters θ ∈ ℝ^656 are optimised by black-box search on the fitness of
-`docs/fitness.md`. No backpropagation through the dynamics is used anywhere.
+`docs/fitness.md`. No backpropagation through the dynamics is used for the evolved rules
+(the gradient-trained baseline of §2b is reported separately).
 
 | Algorithm | Details (`morphogen/evolution.py`) |
 |---|---|
@@ -45,11 +46,52 @@ individual's W1 is folded with the fixed filters into one 3 × 3 convolution ker
 the population runs as grouped convolutions on the GPU (0.7 s per generation for 32 rules ×
 4 initial conditions × 256 steps on 64 × 64 grids, GTX 1660 Ti).
 
+**Budgets.** The first rules (`runs/<target>`) used population 32 × 400 generations = 12,800 rule
+evaluations and fitness v2. The new rules (`runs/<target>_b600`) use population 64 × 600 = 38,400
+evaluations. Their optimiser and fitness version were chosen in a pilot on spots: three setups
+(CMA-ES on v2, CMA-ES on v3, OpenAI-ES on v3), two development seeds (100, 101), ranked by the
+mean of the v2 and v3 fitness on 32 initial conditions (seed 3,000,000) that are used neither for
+training, nor for checkpoint selection, nor for testing (`experiments/m9_budget.py`). The rule
+for the choice was written down before the pilot was run. It selected OpenAI-ES (σ = 0.05, Adam with
+learning rate 0.03) on v3, by a margin of 0.009 that is much smaller than the difference between
+its own two seeds. The pilot seeds are not used in any result table.
+
+**Interrupted runs** continue from a checkpoint written every 25 generations and give the same
+result as uninterrupted ones (`tests/test_evolution.py`).
+
+## 2b. Backprop baseline
+
+The same 656-parameter network is trained by gradient ascent on a differentiable version of the
+fitness (`morphogen/softfit.py`, `experiments/m10_backprop.py`):
+
+* *What had to change.* Two statistics are computed on the image thresholded at 0.5 (Euler number
+  and filled fraction); the threshold becomes a sigmoid of width 0.1 and the Euler number its
+  expectation for independent pixels, which is exact on binary images. The `alive` term becomes
+  a ramp from |s| = 4.5 to 5. Everything else is the fitness of `docs/fitness.md`.
+* *Dynamics.* The forward pass is the evolved rules' (unit-tested), including the random update
+  mask. Backward, entries saturated at a clamp pass 10 % of their gradient, so a saturated rule can
+  still recover.
+* *Training.* Backpropagation through all 256 updates, 4 fresh initial conditions per step, Adam,
+  gradients normalised to unit length per rule, learning rate 4e-3 with cosine decay to 10 %. The
+  learning rate was chosen on development seed 100.
+* *Uniform tissue.* The square root in the anisotropy has an undefined gradient at exactly 0, which one
+  perfectly uniform sample was enough to trigger. The training loss adds 1e-12 under the root; the reported
+  fitness is unchanged.
+* *Two runs.* The plain run (`runs/backprop_spots`) lost seeds 0 and 2 to collapses. The second run
+  (`--recover`, `runs/backprop_spots_recover`, same seeds) returns to the best rule when the selection fitness falls
+  below half of its best value (once that is above 0.05), clears the momentum and halves that seed's learning
+  rate. This rule was fixed before the run. Both runs are reported.
+* *Reporting.* The soft fitness is only a training loss. Checkpoints are selected every 50 steps with
+  the original, hard fitness on the same 8 selection inits as the evolved rules, and tested on the
+  same 16 test inits.
+
 ## 3. Baselines
 
 * **Gray-Scott** reaction–diffusion (`morphogen/baselines.py`): Du = 0.16, Dv = 0.08,
   dt = 1, presets spots (F = 0.030, k = 0.062), labyrinth (F = 0.037, k = 0.060), and oriented
-  stripes (labyrinth reaction with u-diffusion along x × 1.5).
+  stripes (labyrinth reaction with u-diffusion along x × 1.5). Reported twice: smooth, and with
+  the image thresholded at 0.5, because the evolved pigment is almost black and white and sharp
+  edges cost points in the spectral term.
 * **Wolpert positional information** for the French flag: morphogen clamped at the left
   edge, diffusion 0.2, decay 0.0008, two thresholds chosen for equal bands on the training
   width.

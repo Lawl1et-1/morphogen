@@ -1,0 +1,146 @@
+{
+  "spots: abl_pop_64 vs spots": {
+    "fitness_v2": {
+      "diff": 0.0125,
+      "p": 0.5794
+    },
+    "fitness_v3": {
+      "diff": 0.0126,
+      "p": 0.5714
+    },
+    "score_v2": {
+      "diff": 0.0086,
+      "p": 0.6349
+    },
+    "score_v3": {
+      "diff": 0.0099,
+      "p": 0.6032
+    }
+  },
+  "spots: abl_algo_openai_es vs spots": {
+    "fitness_v2": {
+      "diff": 0.0213,
+      "p": 0.6111
+    },
+    "fitness_v3": {
+      "diff": 0.0207,
+      "p": 0.6508
+    },
+    "score_v2": {
+      "diff": 0.0372,
+      "p": 0.2698
+    },
+    "score_v3": {
+      "diff": 0.0384,
+      "p": 0.2698
+    }
+  },
+  "spots: spots_b600 vs spots": {
+    "fitness_v2": {
+      "diff": 0.1324,
+      "p": 0.0397
+    },
+    "fitness_v3": {
+      "diff": 0.1318,
+      "p": 0.0397
+    },
+    "score_v2": {
+      "diff": 0.0808,
+      "p": 0.0317
+    },
+    "score_v3": {
+      "diff": 0.0825,
+      "p": 0.0317
+    }
+  },
+  "spots: backprop_spots vs spots": {
+    "fitness_v2": {
+      "diff": -0.021,
+      "p": 0.7857
+    },
+    "fitness_v3": {
+      "diff": -0.0201,
+      "p": 0.8036
+    },
+    "score_v2": {
+      "diff": -0.0412,
+      "p": 0.625
+    },
+    "score_v3": {
+      "diff": -0.0493,
+      "p": 0.6071
+    }
+  },
+  "spots: backprop_spots_recover vs spots": {
+    "fitness_v2": {
+      "diff": -0.0051,
+      "p": 0.9464
+    },
+    "fitness_v3": {
+      "diff": -0.0023,
+      "p": 1.0
+    },
+    "score_v2": {
+      "diff": 0.0269,
+      "p": 0.8393
+    },
+    "score_v3": {
+      "diff": 0.0271,
+      "p": 0.8571
+    }
+  },
+  "stripes: stripes_b600 vs stripes": {
+    "fitness_v2": {
+      "diff": 0.0991,
+      "p": 0.0079
+    },
+    "fitness_v3": {
+      "diff": 0.0997,
+      "p": 0.0079
+    },
+    "score_v2": {
+      "diff": 0.0443,
+      "p": 0.0079
+    },
+    "score_v3": {
+      "diff": 0.0458,
+      "p": 0.0079
+    }
+  },
+  "labyrinth: labyrinth_b600 vs labyrinth": {
+    "fitness_v2": {
+      "diff": 0.1291,
+      "p": 0.0238
+    },
+    "fitness_v3": {
+      "diff": 0.1293,
+      "p": 0.0238
+    },
+    "score_v2": {
+      "diff": 0.0585,
+      "p": 0.0159
+    },
+    "score_v3": {
+      "diff": 0.0587,
+      "p": 0.0159
+    }
+  },
+  "flag: flag_v3 vs flag": {
+    "fitness_v2": {
+      "diff": 0.023,
+      "p": 0.8254
+    },
+    "fitness_v3": {
+      "diff": 0.4527,
+      "p": 0.0079
+    },
+    "score_v2": {
+      "diff": 0.1664,
+      "p": 0.0397
+    },
+    "score_v3": {
+      "diff": 0.7346,
+      "p": 0.0079
+    }
+  }
+}

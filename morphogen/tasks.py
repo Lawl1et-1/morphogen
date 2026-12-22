@@ -20,6 +20,8 @@ class TaskConfig:
     steps: int = 128               # T: pattern is scored at T ...
     extra_steps: int = 128         # ... and again at T + extra_steps (persistence)
     n_init: int = 4                # random initial conditions per individual
+    fitness_version: int = 2       # 2 = original; 3 = no bimodality / flag class-fraction gate
+    flag_gate_ramp: float = 0.0    # flag v3: fraction of the run over which the gate fades in
     chunk: int = 64                # max individuals simulated at once (GPU memory)
 
     @classmethod
@@ -37,6 +39,13 @@ class Task:
     def __init__(self, cfg: TaskConfig, nca: NCA):
         self.cfg = cfg
         self.nca = nca
+        self.gate_strength = 1.0
+
+    def set_progress(self, p: float) -> None:
+        """Called by the optimiser with p = generation / generations (flag gate schedule).
+        p = 1 restores the full fitness, which selection and testing always use."""
+        r = self.cfg.flag_gate_ramp
+        self.gate_strength = 1.0 if r <= 0 else min(1.0, p / r)
 
     # ------------------------------------------------------------ scoring
     def snapshot_score(self, s: torch.Tensor):
@@ -45,10 +54,12 @@ class Task:
         if self.cfg.target == "flag":
             # soft class fractions (see DECISIONS: argmax labels gave a flat landscape)
             pr = self.nca.class_probs(s)
-            sc, t = flag_score(pr.reshape(P * B, *pr.shape[-3:]))
+            sc, t = flag_score(pr.reshape(P * B, *pr.shape[-3:]), self.cfg.fitness_version,
+                               self.gate_strength)
         else:
             x = self.nca.visible(s).reshape(P * B, *s.shape[-2:])
-            sc, t = pattern_score(x, self.cfg.target, self.cfg.wavelength)
+            sc, t = pattern_score(x, self.cfg.target, self.cfg.wavelength,
+                                  self.cfg.fitness_version)
         return sc.reshape(P, B), {k: v.reshape(P, B) for k, v in t.items()}
 
     def persistence(self, s1: torch.Tensor, s2: torch.Tensor) -> torch.Tensor:

@@ -1,0 +1,25 @@
+{
+  "name": "stripes_b600",
+  "seed": 4,
+  "algo": "openai_es",
+  "n_params": 656,
+  "selection_fitness": 0.5400516986846924,
+  "selected_at_gen": 549,
+  "test_fitness_mean": 0.5312970280647278,
+  "test_fitness_std": 0.027577601373195648,
+  "test_terms": {
+    "spec": 0.7353426218032837,
+    "bimodality": 0.9610260725021362,
+    "contrast_gate": 1.0,
+    "aniso": 0.8523065447807312,
+    "topo": 0.9572014212608337,
+    "fill": 1.0,
+    "shape": 0.9062228202819824,
+    "stability": 0.735435426235199,
+    "alive": 0.8968791961669922,
+    "score_T": 0.6871850490570068,
+    "score_T2": 0.7205406427383423
+  },
+  "wall_time_s": 2546.501545906067,
+  "evaluations": 38400
+}

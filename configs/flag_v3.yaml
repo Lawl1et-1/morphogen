@@ -1,0 +1,14 @@
+# Flag v3: v2 score times a gate on the smallest class fraction, so two bands no longer pay.
+# Warm-started from the first-round v2 rule of the same seed; the gate fades in linearly over the
+# first half of the run. Pilot: seeds 1 and 2; then 0, 3 and 4 with --seeds (see DECISIONS.md, M9).
+inherit: flag.yaml
+name: flag_v3
+seeds: [1, 2]
+warm_start: flag
+task:
+  fitness_version: 3
+  flag_gate_ramp: 0.5
+evo:
+  popsize: 64
+  generations: 600
+  sigma: 0.05
