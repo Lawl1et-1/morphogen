@@ -60,7 +60,7 @@ def main(argv=None):
     ap.add_argument("--version", type=int, default=3)
     ap.add_argument("--target", default="spots")
     ap.add_argument("--iters", type=int, default=3000)
-    ap.add_argument("--lrs", type=float, nargs="+", default=[2e-3], help="one, or one per seed")
+    ap.add_argument("--lrs", type=float, nargs="+", default=[4e-3], help="one, or one per seed (4e-3 was chosen on seed 100)")
     ap.add_argument("--n-init", type=int, default=4)
     ap.add_argument("--init-scale", type=float, default=0.1)
     ap.add_argument("--select-every", type=int, default=50)

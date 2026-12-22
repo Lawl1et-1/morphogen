@@ -3,3 +3,10 @@ gen   20  best 0.107  mean 0.052  sel 0.111 (best-so-far 0.111)  sigma 0.050  90
 gen   30  best 0.187  mean 0.070  sel 0.185 (best-so-far 0.185)  sigma 0.050  133s
 gen   40  best 0.176  mean 0.110  sel 0.181 (best-so-far 0.185)  sigma 0.050  177s
 gen   50  best 0.252  mean 0.126  sel 0.243 (best-so-far 0.243)  sigma 0.050  201s
+gen   60  best 0.342  mean 0.199  sel 0.338 (best-so-far 0.338)  sigma 0.050  234s
+gen   70  best 0.348  mean 0.207  sel 0.365 (best-so-far 0.365)  sigma 0.050  278s
+gen   80  best 0.393  mean 0.251  sel 0.383 (best-so-far 0.383)  sigma 0.050  321s
+gen   90  best 0.400  mean 0.269  sel 0.408 (best-so-far 0.408)  sigma 0.050  366s
+gen  100  best 0.412  mean 0.331  sel 0.421 (best-so-far 0.421)  sigma 0.050  409s
+gen  110  best 0.405  mean 0.334  sel 0.419 (best-so-far 0.421)  sigma 0.050  453s
+gen  120  best 0.448  mean 0.367  sel 0.442 (best-so-far 0.442)  sigma 0.050  496s
