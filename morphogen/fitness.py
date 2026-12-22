@@ -85,7 +85,7 @@ def spectral_band_score(x: torch.Tensor, wavelength: float, width: float = 0.25)
 
 
 def orientation_anisotropy(x: torch.Tensor, wavelength: float | None = None,
-                           width: float = 0.35) -> torch.Tensor:
+                           width: float = 0.35, eps: float = 0.0) -> torch.Tensor:
     """|<exp(2 i theta)>| of spectral power (optionally weighted around the target
     wavelength). 0 = isotropic (spots, labyrinths), 1 = perfectly parallel stripes."""
     N, H, W = x.shape
@@ -98,7 +98,8 @@ def orientation_anisotropy(x: torch.Tensor, wavelength: float | None = None,
     Pw = P * w
     c = (Pw * torch.cos(2 * th)).sum((-2, -1))
     s = (Pw * torch.sin(2 * th)).sum((-2, -1))
-    return torch.sqrt(c ** 2 + s ** 2) / Pw.sum((-2, -1)).clamp(min=1e-12)
+    # eps > 0 only when training by backprop: sqrt(0) has no gradient on a uniform field
+    return torch.sqrt(c ** 2 + s ** 2 + eps) / Pw.sum((-2, -1)).clamp(min=1e-12)
 
 
 def stripe_angle(x: torch.Tensor) -> torch.Tensor:

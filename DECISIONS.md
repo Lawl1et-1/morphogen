@@ -261,3 +261,8 @@ reported result depends on this test; M1/M5 numbers were computed separately on 
   So the larger budget explains most of the gain for spots only. "Setup" is optimiser, population and
   fitness version together; this experiment does not separate them. The curves are nearly flat after
   about 25,000 evaluations, so a still larger budget is unlikely to help much.
+- **Backprop trainer fixed after 400 of 3,000 steps, all three seeds restarted.** Seed 1 reached a perfectly
+  uniform tissue, where the anisotropy term is sqrt(0) and has no gradient. One such sample out of four
+  made the whole gradient of that seed undefined, so its steps were skipped and it could not recover.
+  The training version now adds 1e-12 under the root (the reported metric is unchanged), with a test.
+  Same seeds, learning rate and length as planned; no seed was replaced.

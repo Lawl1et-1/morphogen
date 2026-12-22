@@ -63,7 +63,7 @@ def soft_pattern_score(x: torch.Tensor, target: str, wavelength: float, version:
     n_expected = x.shape[-1] ** 2 / (F.HEX_AREA * wavelength ** 2)
     euler = soft_euler_number(b) / n_expected
     fill = b.mean((-2, -1))
-    aniso = F.orientation_anisotropy(x, wavelength)
+    aniso = F.orientation_anisotropy(x, wavelength, eps=1e-12)
     spec = sum(0.5 * F.spectral_band_score(x, wavelength, w) for w in F.SPEC_WIDTHS)
     t = {"iso": 1 - aniso, "aniso": aniso, "bimodality": (2 * x - 1).abs().mean((-2, -1))}
     if target == "spots":

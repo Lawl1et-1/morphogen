@@ -135,3 +135,13 @@ def test_soft_alive_matches_pinned_fraction_and_keeps_a_gradient():
     assert float(a[0]) == pytest.approx(0.5)
     a.sum().backward()
     assert (raw.grad[0, 0] < 0).all() and (raw.grad[0, 1] == 0).all()
+
+
+@pytest.mark.parametrize("target", ["spots", "stripes", "labyrinth"])
+def test_one_uniform_sample_does_not_spoil_the_gradient_of_the_others(target):
+    from morphogen.softfit import soft_pattern_score
+    x = torch.rand(2, 64, 64, generator=torch.Generator().manual_seed(0))
+    x[1] = 0.0  # a collapsed, perfectly uniform tissue
+    x.requires_grad_(True)
+    g, = torch.autograd.grad(soft_pattern_score(x, target, 11.5, 3).sum(), x)
+    assert torch.isfinite(g).all() and g[0].abs().max() > 0
