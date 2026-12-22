@@ -1,0 +1,25 @@
+{
+  "name": "flag_v3",
+  "seed": 3,
+  "algo": "cmaes",
+  "n_params": 656,
+  "selection_fitness": 0.3694135546684265,
+  "selected_at_gen": 549,
+  "test_fitness_mean": 0.3404408097267151,
+  "test_fitness_std": 0.027072327211499214,
+  "test_terms": {
+    "purity": 0.7318538427352905,
+    "coverage": 0.9777759313583374,
+    "band": 0.15107521414756775,
+    "n_segments": 6.9375,
+    "posinfo": 0.5390550494194031,
+    "profile": 0.658217191696167,
+    "min_frac": 0.2538236379623413,
+    "stability": 0.4300333857536316,
+    "alive": 0.8959579467773438,
+    "score_T": 0.5776541233062744,
+    "score_T2": 0.5798199772834778
+  },
+  "wall_time_s": 3479.043059825897,
+  "evaluations": 38400
+}

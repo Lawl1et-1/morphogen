@@ -294,3 +294,10 @@ reported result depends on this test; M1/M5 numbers were computed separately on 
   rules 0.98–1.00). Thresholded at 0.5 its score falls from 0.71 to 0.56, below the evolved rules (0.65). So the
   binarised score is reported next to every backprop number. Seed 2 makes stripes. In seed 0 the gradient was
   infinite at every check from step 1,600 to 3,000, so its steps were skipped and the rule stopped changing.
+- **Flag v3, all five seeds**: test fitness 0.30, 0.51, 0.64, 0.34, 0.70. Three clean bands on 6, 69, 100, 0
+  and 100 % of the 16 inits, so 3/5 seeds pass (first rules 0/5). Seed 0 makes a ragged third band with red
+  leaking into the blue; seed 3 makes diagonal red-white stripes next to blue. The gated fitness rises from
+  0.04 to 0.50 (p = 0.008) and the v2 snapshot score from 0.64 to 0.81 (p = 0.04), but the v2 fitness does not
+  (0.50 to 0.52, p = 0.83): it includes persistence, and the new bands keep moving. These rules had a warm
+  start, so in total 12,800 + 38,400 evaluations. For seed 1 the pass rate depends on the inits (69 % here,
+  94 % on the inits of the pilot check); the lower number is reported.

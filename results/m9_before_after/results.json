@@ -852,6 +852,33 @@
           "n_segments": 3.0,
           "frac_flag": 1.0,
           "min_frac": 0.29138
+        },
+        "0": {
+          "fitness_v2": 0.36931,
+          "fitness_v3": 0.30329,
+          "score_v2": 0.74495,
+          "score_v3": 0.70627,
+          "n_segments": 4.5,
+          "frac_flag": 0.0625,
+          "min_frac": 0.2402
+        },
+        "3": {
+          "fitness_v2": 0.35235,
+          "fitness_v3": 0.34198,
+          "score_v2": 0.61371,
+          "score_v3": 0.59117,
+          "n_segments": 5.5625,
+          "frac_flag": 0.0,
+          "min_frac": 0.24942
+        },
+        "4": {
+          "fitness_v2": 0.69124,
+          "fitness_v3": 0.69124,
+          "score_v2": 0.92542,
+          "score_v3": 0.92067,
+          "n_segments": 3.0,
+          "frac_flag": 1.0,
+          "min_frac": 0.29651
         }
       }
     }
