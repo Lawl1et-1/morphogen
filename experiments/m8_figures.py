@@ -58,7 +58,8 @@ def hero(dev):
             ax.set_yticks([])
             for sp in ax.spines.values():
                 sp.set_visible(False)
-    fig.suptitle("Classical models (left) vs rules discovered by CMA-ES from pattern statistics "
+    search = "OpenAI-ES" if SUFFIX else "CMA-ES"
+    fig.suptitle(f"Classical models (left) vs rules discovered by {search} from pattern statistics "
                  "(one rule per seed, unseen initial noise)", fontsize=10)
     fig.tight_layout()
     fig.savefig(OUT / f"hero{SUFFIX}.png", dpi=140)
