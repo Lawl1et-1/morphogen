@@ -266,3 +266,12 @@ reported result depends on this test; M1/M5 numbers were computed separately on 
   made the whole gradient of that seed undefined, so its steps were skipped and it could not recover.
   The training version now adds 1e-12 under the root (the reported metric is unchanged), with a test.
   Same seeds, learning rate and length as planned; no seed was replaced.
+- **Turing criterion over all 15 new rules**: 9 are unstable without coupling (all first rules were), 4 have
+  no uniform steady state (spots 0, 3, 4; labyrinth 1), 2 meet the formal criterion (spots 2, and
+  labyrinth 3 at the very state its uniform dynamics settle into, growth 0.99 without coupling and 4.96
+  with it). In all 11 rules with a steady state linear theory predicts 1.4–2.6 px; the patterns have
+  10.6–12.8 px. The README therefore says "linear theory does not set the wavelength" and no longer
+  "never a Turing instability" for the new rules.
+- **Other mechanism numbers, first → new rules**: reaction + linear diffusion explains 0.41–0.70 → 0.49–0.80
+  of the update. Without gradient inputs every stripe rule still fails (5/5); spots 3/5 → 1/5;
+  labyrinth 1/5 → 1/5 (partial). Without the Laplacian all 15 fail, as before.
