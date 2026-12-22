@@ -275,3 +275,10 @@ reported result depends on this test; M1/M5 numbers were computed separately on 
 - **Other mechanism numbers, first → new rules**: reaction + linear diffusion explains 0.41–0.70 → 0.49–0.80
   of the update. Without gradient inputs every stripe rule still fails (5/5); spots 3/5 → 1/5;
   labyrinth 1/5 → 1/5 (partial). Without the Laplacian all 15 fail, as before.
+- **A second backprop run with collapse recovery** (`backprop_spots_recover`), added after seeing the plain
+  run at step 1,000: seeds 0 and 2 had reached 0.31 and 0.17 and then fallen into a blank tissue, where the
+  gradient is exactly zero, so they could not return. A baseline weakened by a known, standard training
+  problem would make evolution look better than it is. The recovery rule was fixed before the run and is the
+  same for all seeds: if the selection fitness drops below half of the best so far (and the best is above
+  0.05), go back to the best rule and halve that seed's learning rate. Seeds and all other settings are
+  unchanged. The plain run is kept and both are reported.

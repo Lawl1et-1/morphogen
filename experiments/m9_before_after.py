@@ -30,7 +30,8 @@ NEW = "new rules: OpenAI-ES, 64 × 600, v3"  # setup chosen by the pilot (m9_bud
 GROUPS = {
     "spots": {"spots": FIRST, "abl_pop_64": "CMA-ES, 64 × 200, v2",
               "abl_algo_openai_es": "OpenAI-ES, 32 × 400, v2", "spots_b600": NEW,
-              "backprop_spots": "backprop, v3"},
+              "backprop_spots": "backprop, v3",
+              "backprop_spots_recover": "backprop, v3, collapse recovery"},
     "stripes": {"stripes": FIRST, "stripes_b600": NEW},
     "labyrinth": {"labyrinth": FIRST, "labyrinth_b600": NEW},
     "flag": {"flag": FIRST, "flag_v3": "gated: CMA-ES, 64 × 600, v3, warm start"},

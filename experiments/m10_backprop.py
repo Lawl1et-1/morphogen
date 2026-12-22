@@ -66,6 +66,8 @@ def main(argv=None):
     ap.add_argument("--select-every", type=int, default=50)
     ap.add_argument("--name", default="backprop_spots")
     ap.add_argument("--save", type=int, default=1)
+    ap.add_argument("--recover", action="store_true", help="after a collapse (selection fitness below "
+                    "half of the best) go back to the best rule and halve the learning rate of that seed")
     ap.add_argument("--stop-after", type=int, default=None, help="stop at this iteration (tests the resume)")
     a = ap.parse_args(argv)
     dev = get_device()
@@ -73,6 +75,8 @@ def main(argv=None):
     cfg["name"] = a.name
     cfg["task"]["fitness_version"] = a.version
     cfg["backprop"] = {k: v for k, v in vars(a).items() if k not in ("seeds", "save", "name", "stop_after")}
+    if not a.recover:
+        del cfg["backprop"]["recover"]
     nca, task = build(cfg, dev)
     P = len(a.seeds)
     lrs = torch.tensor(a.lrs * P if len(a.lrs) == 1 else a.lrs, device=dev)[:, None]
@@ -85,6 +89,7 @@ def main(argv=None):
     best = [{"fitness": -np.inf, "theta": None, "gen": -1} for _ in a.seeds]
     hist = [{"iter": [], "soft": [], "select_gen": [], "select_fit": [], "grad_norm": []} for _ in a.seeds]
     it0, t0 = 0, time.time()
+    lr_scale = torch.ones(len(a.seeds), 1, device=dev)
     ckpt = RESULTS / "runs" / a.name / "checkpoint.pt"  # an interrupted run continues from here
     if a.save and ckpt.exists():
         c = torch.load(ckpt, map_location=dev, weights_only=False)
@@ -93,6 +98,7 @@ def main(argv=None):
         theta.data.copy_(c["theta"])
         gen.set_state(c["gen"].cpu())
         m, v, best, hist, it0, t0 = c["m"], c["v"], c["best"], c["hist"], c["it"], t0 - c["elapsed"]
+        lr_scale = c.get("lr_scale", lr_scale).to(dev)
         print(f"resumed from the checkpoint at iteration {it0}", flush=True)
     for it in range(it0 + 1, a.iters + 1):
         f = soft_fitness(nca, task.cfg, theta, a.n_init, gen).mean(1)
@@ -104,7 +110,7 @@ def main(argv=None):
             m = 0.9 * m + 0.1 * grad
             v = 0.999 * v + 0.001 * grad ** 2
             lr = lrs * (0.1 + 0.9 * 0.5 * (1 + np.cos(np.pi * it / a.iters)))  # cosine to 10 %
-            theta -= lr * (m / (1 - 0.9 ** it)) / ((v / (1 - 0.999 ** it)).sqrt() + 1e-8)
+            theta -= lr_scale * lr * (m / (1 - 0.9 ** it)) / ((v / (1 - 0.999 ** it)).sqrt() + 1e-8)
         if it % a.select_every == 0 or it == a.iters:
             th = theta.detach().cpu().numpy()
             for i, s in enumerate(a.seeds):
@@ -114,6 +120,15 @@ def main(argv=None):
                 h["select_gen"].append(it), h["select_fit"].append(fit)
                 if fit > best[i]["fitness"]:
                     best[i] = {"fitness": fit, "theta": th[i].copy(), "gen": it}
+                elif a.recover and best[i]["fitness"] > 0.05 and fit < 0.5 * best[i]["fitness"]:
+                    with torch.no_grad():
+                        theta[i] = torch.as_tensor(best[i]["theta"], device=dev)
+                        m[i] = 0
+                        lr_scale[i] *= 0.5
+                    h.setdefault("recovered_at", []).append(it)
+                    print(f"seed {s}: collapse at {it} ({fit:.3f}), back to the rule of step "
+                          f"{best[i]['gen']} ({best[i]['fitness']:.3f}), learning rate x{float(lr_scale[i]):g}",
+                          flush=True)
             if it % (4 * a.select_every) == 0 or it == a.select_every:
                 print(f"it {it} {time.time() - t0:.0f}s  soft " + " ".join(f"{x:.3f}" for x in f.tolist())
                       + "  hard-sel " + " ".join(f"{h['select_fit'][-1]:.3f}" for h in hist)
@@ -121,7 +136,7 @@ def main(argv=None):
                       + "  |g| " + " ".join(f"{x:.1e}" for x in gn[:, 0].tolist()), flush=True)
             if a.save:
                 ckpt.parent.mkdir(parents=True, exist_ok=True)
-                torch.save({"cfg": cfg, "seeds": a.seeds, "theta": theta.detach(), "m": m, "v": v,
+                torch.save({"cfg": cfg, "seeds": a.seeds, "theta": theta.detach(), "m": m, "v": v, "lr_scale": lr_scale,
                             "best": best, "hist": hist, "it": it, "elapsed": time.time() - t0,
                             "gen": gen.get_state()}, str(ckpt) + ".tmp")
                 os.replace(str(ckpt) + ".tmp", ckpt)
