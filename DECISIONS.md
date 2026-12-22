@@ -292,5 +292,5 @@ reported result depends on this test; M1/M5 numbers were computed separately on 
   fitness of the project, but not the best spots: it draws a mix of spots and long smooth stripes (it passes
   the morphology test only because isolated pieces are counted). Its pigment is smooth (bimodality 0.70, evolved
   rules 0.98–1.00). Thresholded at 0.5 its score falls from 0.71 to 0.56, below the evolved rules (0.65). So the
-  binarised score is reported next to every backprop number. Seed 2 makes stripes. Seed 0 kept exploding
-  gradients for the last third of the run and stopped improving.
+  binarised score is reported next to every backprop number. Seed 2 makes stripes. In seed 0 the gradient was
+  infinite at every check from step 1,600 to 3,000, so its steps were skipped and the rule stopped changing.
