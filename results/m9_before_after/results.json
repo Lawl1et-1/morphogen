@@ -633,6 +633,96 @@
           "sim_bin_gs_binarised": 0.64531
         }
       }
+    },
+    "labyrinth_b600": {
+      "label": "new rules: OpenAI-ES, 64 \u00d7 600, v3",
+      "seeds": {
+        "0": {
+          "fitness_v2": 0.53983,
+          "fitness_v3": 0.53689,
+          "score_v2": 0.64574,
+          "score_v3": 0.63988,
+          "score_bin_v2": 0.62215,
+          "score_bin_v3": 0.6129,
+          "aniso": 0.14946,
+          "euler_density": -0.02796,
+          "wavelength": 11.09686,
+          "bimodality": 0.96033,
+          "fill": 0.4846,
+          "kind": "labyrinth",
+          "sim_gs_smooth": 0.60291,
+          "sim_gs_binarised": 0.74983,
+          "sim_bin_gs_binarised": 0.74697
+        },
+        "1": {
+          "fitness_v2": 0.51425,
+          "fitness_v3": 0.50961,
+          "score_v2": 0.66097,
+          "score_v3": 0.65572,
+          "score_bin_v2": 0.64639,
+          "score_bin_v3": 0.6391,
+          "aniso": 0.1415,
+          "euler_density": -0.00932,
+          "wavelength": 11.16466,
+          "bimodality": 0.97655,
+          "fill": 0.48563,
+          "kind": "labyrinth",
+          "sim_gs_smooth": 0.61015,
+          "sim_gs_binarised": 0.75215,
+          "sim_bin_gs_binarised": 0.75231
+        },
+        "2": {
+          "fitness_v2": 0.53724,
+          "fitness_v3": 0.52909,
+          "score_v2": 0.65126,
+          "score_v3": 0.64388,
+          "score_bin_v2": 0.64781,
+          "score_bin_v3": 0.64,
+          "aniso": 0.13255,
+          "euler_density": -0.03495,
+          "wavelength": 11.49092,
+          "bimodality": 0.99486,
+          "fill": 0.49808,
+          "kind": "labyrinth",
+          "sim_gs_smooth": 0.61193,
+          "sim_gs_binarised": 0.77279,
+          "sim_bin_gs_binarised": 0.77204
+        },
+        "3": {
+          "fitness_v2": 0.54735,
+          "fitness_v3": 0.54253,
+          "score_v2": 0.65604,
+          "score_v3": 0.6495,
+          "score_bin_v2": 0.64061,
+          "score_bin_v3": 0.63194,
+          "aniso": 0.16156,
+          "euler_density": -0.03728,
+          "wavelength": 11.78192,
+          "bimodality": 0.97544,
+          "fill": 0.4828,
+          "kind": "labyrinth",
+          "sim_gs_smooth": 0.62017,
+          "sim_gs_binarised": 0.765,
+          "sim_bin_gs_binarised": 0.76396
+        },
+        "4": {
+          "fitness_v2": 0.40236,
+          "fitness_v3": 0.39526,
+          "score_v2": 0.61354,
+          "score_v3": 0.60126,
+          "score_bin_v2": 0.60099,
+          "score_bin_v3": 0.58697,
+          "aniso": 0.3345,
+          "euler_density": -0.03495,
+          "wavelength": 12.68103,
+          "bimodality": 0.97723,
+          "fill": 0.46675,
+          "kind": "labyrinth",
+          "sim_gs_smooth": 0.60756,
+          "sim_gs_binarised": 0.75919,
+          "sim_bin_gs_binarised": 0.75722
+        }
+      }
     }
   },
   "flag": {

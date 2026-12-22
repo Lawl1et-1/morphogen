@@ -1,0 +1,26 @@
+{
+  "name": "labyrinth_b600",
+  "seed": 4,
+  "algo": "openai_es",
+  "n_params": 656,
+  "selection_fitness": 0.4120200276374817,
+  "selected_at_gen": 579,
+  "test_fitness_mean": 0.39525526762008667,
+  "test_fitness_std": 0.014965926297008991,
+  "test_terms": {
+    "spec": 0.63338303565979,
+    "bimodality": 0.9740824699401855,
+    "contrast_gate": 1.0,
+    "iso": 0.7260497808456421,
+    "topo": 0.9127954244613647,
+    "fill": 1.0,
+    "iso_gate": 0.9994761347770691,
+    "shape": 0.8591166734695435,
+    "stability": 0.5865489840507507,
+    "alive": 0.8989772796630859,
+    "score_T": 0.5706239938735962,
+    "score_T2": 0.5991197824478149
+  },
+  "wall_time_s": 2418.346044778824,
+  "evaluations": 38400
+}

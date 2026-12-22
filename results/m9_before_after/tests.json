@@ -70,5 +70,23 @@
       "diff": 0.0458,
       "p": 0.0079
     }
+  },
+  "labyrinth: labyrinth_b600 vs labyrinth": {
+    "fitness_v2": {
+      "diff": 0.1291,
+      "p": 0.0238
+    },
+    "fitness_v3": {
+      "diff": 0.1293,
+      "p": 0.0238
+    },
+    "score_v2": {
+      "diff": 0.0585,
+      "p": 0.0159
+    },
+    "score_v3": {
+      "diff": 0.0587,
+      "p": 0.0159
+    }
   }
 }
