@@ -253,3 +253,11 @@ reported result depends on this test; M1/M5 numbers were computed separately on 
   fastest-growing wavelength is 2.1 px, the grid scale, against 10.8 px observed, and the uniform
   dynamics end far from that state (distance 7.6). Reported as such, not as a Turing pattern.
 - **Gradient inputs matter less**: 1/5 new spot rules loses its pattern without them (first rules: 3/5).
+- **New stripe and labyrinth rules** (test fitness on v3): stripes 0.51, 0.50, 0.49, 0.46, 0.53; labyrinth
+  0.54, 0.51, 0.53, 0.54, 0.40. Before/after under v2: 0.40 → 0.50 (p = 0.008) and 0.38 → 0.51
+  (p = 0.024); the same under v3. One of five seeds stays weak for spots and for labyrinths.
+- **Budget or setup?** Selection fitness at the old budget (12,800 evaluations = generation 200) and at
+  the end: spots 0.40 (first rules) → 0.45 → 0.53, stripes 0.42 → 0.49 → 0.52, labyrinth 0.39 → 0.47 → 0.52.
+  So the larger budget explains most of the gain for spots only. "Setup" is optimiser, population and
+  fitness version together; this experiment does not separate them. The curves are nearly flat after
+  about 25,000 evaluations, so a still larger budget is unlikely to help much.
