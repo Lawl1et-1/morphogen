@@ -282,3 +282,9 @@ reported result depends on this test; M1/M5 numbers were computed separately on 
   same for all seeds: if the selection fitness drops below half of the best so far (and the best is above
   0.05), go back to the best rule and halve that seed's learning rate. Seeds and all other settings are
   unchanged. The plain run is kept and both are reported.
+- **Flag pilot: the third band appeared.** Gated fitness, warm start from the two-band rules, 64 × 600.
+  Seed 2: 0.64, three clean bands on 16/16 test inits. Seed 1: 0.51, 15/16, with a ragged white-red
+  boundary; on 16 other inits (the CPU random stream) it passes on 11, so it is close to the limit of the
+  check. The first rules score 0.04 ± 0.04 on the same gated metric and pass on none. The criterion fixed
+  before the pilot (at least half of the inits in at least one seed) is met, so seeds 0, 3 and 4 are run
+  with the same settings and all five are reported.
