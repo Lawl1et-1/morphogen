@@ -194,7 +194,7 @@ def main(argv=None):
             if a.stop_after and it >= a.stop_after:
                 return
     if not a.save:
-        return
+        return best
     for i, s in enumerate(a.seeds):
         out = RESULTS / "runs" / a.name / f"seed{s}"
         out.mkdir(parents=True, exist_ok=True)
