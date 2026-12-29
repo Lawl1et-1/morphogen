@@ -107,8 +107,9 @@ updates, 6000 Gray-Scott / Wolpert Euler steps.
 * noise perturbation: add Gaussian noise (σ × per-channel std of the formed state) once,
   relax for T_form, re-score;
 * damage: the central 50 % × 50 % square (flag: the middle third) is either set to the
-  model's rest state ('rest': NCA zeros, Gray-Scott u = 1, v = 0, so regrowth must invade from
-  the surrounding tissue) or replaced by naive cells drawn from the model's own initial
+  model's rest state ('rest': NCA zeros, Gray-Scott u = 1, v = 0). The two are not equivalent: the
+  Gray-Scott state is stable, so its pattern must invade from the surrounding tissue, while the evolved
+  rules leave the zero state everywhere at once and form their pattern again (M12.2) or replaced by naive cells drawn from the model's own initial
   condition ('reseed'). Window activity = min(fill_in / fill_out, std_in / std_out) of the
   damaged square relative to the intact tissue (flag: fraction of window columns with the
   original majority label), sampled at 0.25, 0.5, 1, 2, 4 × T_form; t80 = first sampled time

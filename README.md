@@ -14,22 +14,32 @@ round, with the French flag, is in [hero.png](results/figures/hero.png).*
 
 ## Key findings
 
+- **Evolved rules form, keep and re-form patterns from local dynamics; the snapshot score alone does not show this.**
+  - *The score is weak.* A static image (white noise filtered around 11.5 px, then thresholded) that never went through
+    any dynamics scores 0.62 / 0.78 / 0.71 on spots / stripes / labyrinths, against 0.63 / 0.74 / 0.66 for the evolved rules.
+  - *The dynamics are the evidence.* 13 of 15 new rules (14 of 15 first rules) pass four tests together: they form the
+    pattern from noise, still have it after 16 formation times, re-form it after damage and work on 256 × 256 grids. A
+    static image cannot pass the first or the third.
+  - *Regularity, never used in training.* At equal fill, evolved spots are rounder than those of the static image (aspect
+    ratio 1.64–1.73 against 1.85–2.15; Gray-Scott 1.08). On the other measures they are no better or less regular.
+    [Details](#static-image-control).
 - **Local rules found from statistics alone.** A 656-parameter neural cellular automaton
   (8 channels, 3 × 3 neighbourhood) is evolved without backprop. Its fitness uses pattern
   statistics only (radial spectrum, Euler number, anisotropy, fill, persistence), never a
   pixel-by-pixel target. It grows spots, oriented stripes and isotropic labyrinths from noise in
   5/5 seeds each.
-- **A second round improved all three patterns.** Test fitness on 16 unseen initial conditions, same
-  metric (v2) for both rounds; the gains are the same under the new metric (v3):
+- **A second round raised the scores of all three patterns.** Test fitness on 16 unseen initial conditions, same
+  metric (v2) for both rounds; the gains are the same under the new metric (v3). They barely pass a Holm correction over
+  the three targets, and they are gains on a score that a static image also reaches:
 
-  | | first rules | new rules | permutation p |
+  | | first rules | new rules | permutation p, Holm |
   |---|---|---|---|
-  | spots | 0.40 ± 0.04 | **0.53 ± 0.07** | 0.04 |
-  | stripes | 0.40 ± 0.04 | **0.50 ± 0.02** | 0.008 |
-  | labyrinth | 0.38 ± 0.03 | **0.51 ± 0.05** | 0.02 |
+  | spots | 0.40 ± 0.04 | **0.53 ± 0.08** | 0.048 |
+  | stripes | 0.40 ± 0.04 | **0.50 ± 0.03** | 0.024 |
+  | labyrinth | 0.38 ± 0.04 | **0.51 ± 0.06** | 0.048 |
 
   One spot seed (0.38) and one labyrinth seed (0.40) did not get past the level of the first round.
-- **Still less regular than Gray-Scott, but by less than first reported.** Evolved pigment is almost
+- **Still less regular than Gray-Scott, and on most measures less regular than filtered noise.** Evolved pigment is almost
   black and white, and sharp edges alone cost Gray-Scott 0.10–0.15 points. Pattern score (v2):
 
   | | Gray-Scott | Gray-Scott, binarised | first rules | new rules |
@@ -38,11 +48,13 @@ round, with the French flag, is in [hero.png](results/figures/hero.png).*
   | stripes | 0.89 | 0.78 | 0.70 ± 0.01 | 0.74 ± 0.01 |
   | labyrinth | 0.81 | 0.72 | 0.59 ± 0.03 | 0.65 ± 0.02 |
 
-- **Robust, but slower to regrow than Gray-Scott.** After an erased window, structure at the right wavelength is back to
-  80 % after 0.25 T in four of five spot rules (the fifth never settles), 0.20–0.25 T for stripes and 0.15–0.25 T for
-  labyrinths, against 0.20, 0.10 and 0.15 T for Gray-Scott ([table](results/m11_regrowth/table.md)). An earlier version
-  said "like Gray-Scott" because the first sample was taken at 0.25 T. Patterns also recover from strong noise, and they
-  keep their statistics on 256 × 256 grids never seen in training (one weak spot rule of the second round does not).
+- **Re-formation after damage is comparable to Gray-Scott or slower, depending on the pattern and the metric.** Structure
+  at the right wavelength is back to 80 % after 0.20–0.28 T for the new spot rules (Gray-Scott 0.18 T), 0.18–0.23 T for
+  stripes (0.10 T) and 0.15–0.25 T for labyrinths (0.13 T). The two tests are not equivalent: the erased area of an
+  evolved rule re-forms its pattern from scratch, as fast as an empty grid does (time ratio 0.86–1.10), while Gray-Scott's
+  erased state is stable, so its pattern has to invade from the edges ([table](results/m12_checks/table.md)). Patterns also
+  recover from strong noise, and they keep their statistics on 256 × 256 grids never seen in training (one weak spot rule
+  of the second round does not).
 - **The limit is not only the network.** Trained by gradient descent, the same network reached a higher spot
   fitness in its best run (0.64 against 0.57 for the best evolved rule), but only 1 of 3 seeds worked, most of the gain
   is smooth pigment, and that rule destroys its own pattern when left running. Evolved rules were more reliable
@@ -257,6 +269,22 @@ How to read the columns (full protocol in [docs/method.md](docs/method.md) §4):
   of relaxation.
 - **bigger grid:** the same rule on a 256² torus (flag: width 128) with no retraining.
 
+<a id="static-image-control"></a>
+**Static image control** (`experiments/m11_static.py`, 96 × 96, all seeds in
+[the table](results/m11_static/table.md)). Bands: range over the five new rules.
+
+| | static image | new rules | Gray-Scott, binarised |
+|---|---|---|---|
+| score v2, spots / stripes / labyrinth | 0.62 / 0.78 / 0.71 | 0.53–0.66 / 0.72–0.75 / 0.62–0.67 | 0.75 / 0.80 / 0.73 |
+| spots: aspect ratio | 2.03 | **1.64–1.73** | 1.08 |
+| spots: area CV | 0.59 | 0.44–0.67 | 0.07 |
+| spots: nearest-neighbour distance CV | 0.09 | 0.11–0.16 | 0.04 |
+| stripes / labyrinth: width CV | 0.06 / 0.19 | 0.15–0.20 / 0.19–0.25 | 0.08 / 0.06 |
+| power in the spectral peak, three targets | 0.57 / 0.75 / 0.66 | 0.24–0.44 / 0.54–0.58 / 0.35–0.42 | 0.64 / 0.75 / 0.61 |
+
+The static image is band-pass filtered at the target wavelength, so its lead on spectral peak power is partly built in. The
+control shows that the score is weak; it does not show that the rules are bad.
+
 What the comparison shows:
 
 - **Similarity.** The evolved patterns have the right wavelength (new rules 11.1 / 11.5 / 11.6 px, target
@@ -269,11 +297,11 @@ What the comparison shows:
   behind (spots / stripes / labyrinth). Against binarised Gray-Scott they were 0.20 / 0.08 / 0.13 behind, and
   the new rules are 0.12 / 0.04 / 0.07 behind. The rest of the gap is real.
 - **Robustness.** The t80 column cannot separate the models: 0.25 T is the first sampled time. Finer sampling shows
-  that the evolved rules regrow more slowly than Gray-Scott (`experiments/m11_regrowth.py`). Strong noise does not destroy them, and they
+  that they are comparable or slower, depending on the pattern and the metric (`experiments/m12_checks.py`). Strong noise does not destroy them, and they
   keep their statistics on grids 16× larger in area. The patterns are local, translation-invariant
   mechanisms, not memorised layouts. One exception: the weak new spot rule (seed 1) drops from 0.53 to 0.43
-  on the 256² grid. One caveat: the regeneration GIFs (96² grid, 48-px hole) show the NCA healing visibly
-  more slowly than Gray-Scott inside that first T. The hole fills by invasion from its edges.
+  on the 256² grid. In the regeneration GIFs (96² grid, 48-px hole) Gray-Scott fills the hole from its edges, while the
+  evolved rules first flash with speckle everywhere in it and then form the pattern again.
 - **Persistence.** NCA patterns keep changing slowly. Persistence at 8T is 0.63–0.78 for the new rules
   (first rules 0.57–0.76) vs 0.79–0.92 for Gray-Scott and 0.70–0.80 for its binarised version. For spots the
   change between rounds (0.60 ± 0.03 to 0.63 ± 0.08) is within the seed-to-seed spread.
@@ -613,8 +641,8 @@ compared with the seed-to-seed spread.
   scores both trivial solutions at exactly 0 (mutual information) mattered more than
   any optimiser setting.
 - **Regeneration comes almost for free for periodic patterns.** Rules evolved only to
-  *form* a pattern from noise also re-form it after damage, somewhat more slowly than
-  Gray-Scott when measured in formation times.
+  *form* a pattern from noise also re-form it after damage, because an erased area is just empty
+  tissue to them, and they form their pattern from empty tissue.
   The same is not true for the flag: a pattern that depends on global position needs a
   mechanism that stores position. 8 of the 10 evolved flag rules (both rounds) have none.
 - **"Looks like reaction–diffusion" is a testable claim.** It is best tested causally
