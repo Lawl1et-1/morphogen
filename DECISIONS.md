@@ -423,3 +423,17 @@ H1: evolution strategies find flatter regions of weight space, and flatness make
   the expected sign with p < 0.05.
   *Not supported*: the manipulation check holds and F passes no more often than D; or E beats D (p < 0.05) and F passes no more often than D.
   *Undecided*: anything else.
+
+## M14 — fair baselines on spots (pre-registered 2026-12-29, run after M13 in the remaining GPU time)
+Question: do the evolved rules need more than reaction-diffusion? All scored like the other spot rules (v2, v3, binarised, forms / keeps).
+- **M14.1 Swift-Hohenberg**, no training: du/dt = r u - (1 + lap / q0^2)^2 u + g u^2 - u^3, q0 = 2 pi / 11.5, semi-implicit spectral, dt 0.5, 400 time units, from
+  noise of sd 0.1. Spots: r 0.05, 0.1, 0.2 with g 0.7, 1; labyrinth: r 0.1, 0.2, 0.3 with g 0. Image = u divided by the 99 % quantile of |u| of the
+  sample, clipped to [0, 1]. Every setting is reported. PILOT: spots v2 0.80-0.84 smooth, 0.74-0.75 binarised; labyrinth 0.17-0.32.
+- **M14.2 RD-constrained rule**: ds = g(s) + D lap(s), g an MLP 8 -> 38 -> 8 (tanh), one diffusion constant per channel in (0, 0.5) (stable), no gradients,
+  654 parameters. Same search as spots_b600, seeds 0-4 (`spots_rd_b600`).
+- **M14.3 Laplacian-only rule**: the usual network without the two Sobel inputs, 26 hidden units, 650 parameters. Same search, seeds 0-4
+  (`spots_nosobel_b600`). Hypothesis for both: they reach the level of spots_b600 (permutation test on test fitness v3; "no difference shown" is
+  not equality with 5 seeds, so the difference and its interval are reported).
+- **M14.4 Optimised Gray-Scott**: F, k, Du, Dv in the box [0.01, 0.08] x [0.045, 0.07] x [0.1, 0.2] x [0.04, 0.1] (explicit Euler is stable there), OpenAI-ES with the
+  same sigma and learning rate on sigmoid coordinates, fitness v3 with snapshots at 3,000 and 6,000 steps, 4 inits from seeded squares, pop 64. Reduced budget:
+  40 generations (2,560 evaluations instead of 38,400, for 4 parameters instead of 656), starting at the best of 64 random points, 5 seeds.

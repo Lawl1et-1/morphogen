@@ -7,7 +7,7 @@ import numpy as np
 import torch
 
 from .evolution import EvoConfig, evolve
-from .nca import NCA, NCAConfig
+from .nca import NCA, RDNCA, NCAConfig
 from .tasks import Task, TaskConfig
 from .utils import RESULTS, get_device, load_json, save_json, seed_everything
 from .viz import hstack_frames, label_frame, labels_to_rgb, montage, save_gif, to_rgb, upscale
@@ -15,7 +15,8 @@ from .viz import hstack_frames, label_frame, labels_to_rgb, montage, save_gif, t
 
 def build(cfg: dict, device=None):
     dev = device or get_device(None if cfg.get("device", "auto") == "auto" else cfg["device"])
-    nca = NCA(NCAConfig.from_dict(cfg["nca"]), dev)
+    ncfg = NCAConfig.from_dict(cfg["nca"])
+    nca = (RDNCA if ncfg.kind == "rd" else NCA)(ncfg, dev)
     task = Task(TaskConfig.from_dict(cfg["task"]), nca)
     return nca, task
 
