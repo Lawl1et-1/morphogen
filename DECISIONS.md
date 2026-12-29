@@ -402,3 +402,24 @@ Changes requested at Gate 1. GPU cap for everything left: 12 h.
   by the unperturbed score, median over perturbations. Ceiling check: if more than 80 % of the evolved rules that form spots have retention above 0.95,
   retention is at a ceiling and the continuous measure is used: morphology drift per T = distance between (anisotropy, Euler density,
   fill, wavelength / 11.5) at 1 T and 16 T, divided by 15, mean over inits.
+
+## M13 — the main experiment (pre-registered 2026-12-29, before any tuning or training of E, F or the new evolution runs)
+H1: evolution strategies find flatter regions of weight space, and flatness makes a rule keep its pattern. Spots only.
+- **D** plain backprop = `backprop_spots` (seeds 0-2, no collapse recovery) extended with the same command. E and F also without recovery, so that D, E
+  and F differ only in what is tested. The recovery run is reported in the exploratory set, not as D.
+- **E** pool: 64 states per rule; each step takes 4, restarts the one with the lowest score from noise, scores after t1 and t1 + 128 updates, t1 uniform
+  in 64-192 (mean 128, so the compute per step equals D), and stores the end states.
+- **F** weight noise: every step evaluates the rule at theta + 0.08 x RMS(theta) x N(0, 1), a fresh draw per step and rule. Fixed horizon, no pool.
+- All: Adam, 3,000 steps, 4 inits, fitness v3, same initial rule per seed, checkpoint chosen every 50 steps by the hard fixed-horizon
+  fitness of the unperturbed rule on the same selection inits. E is therefore not selected for lasting either.
+- **Tuning, equal for the three:** learning rate from 1e-3, 2e-3, 4e-3, 8e-3 on development seed 100, 400 steps, 2 inits, highest selection fitness. D was
+  tuned that way in M10 (4e-3).
+- **C** CMA-ES 64 x 600, v3, seeds 0-4 (`spots_cma_b600`). **B** OpenAI-ES sigma 0.01, otherwise as spots_b600 (`spots_oes_s001`). A = spots_b600.
+- Measurements: `m12_flatness.py`, unchanged, for every rule (64 T, 32 perturbations at 1, 3, 8, 15 %).
+- **Decision on H1.** Manipulation check first: median flatness at 8 % of F above that of D (exact permutation, one-sided, p < 0.05).
+  Within-method relation: Spearman correlation of flatness (8 %) with the persistence measure chosen in M12.4, ranks computed inside each condition,
+  averaged, tested by permuting within conditions; rules that form spots only; then repeated with score at 1 T partialled out.
+  *Supported*: F passes "forms and keeps" more often than D (Fisher p < 0.05), the manipulation check holds, and the within-method relation has
+  the expected sign with p < 0.05.
+  *Not supported*: the manipulation check holds and F passes no more often than D; or E beats D (p < 0.05) and F passes no more often than D.
+  *Undecided*: anything else.
