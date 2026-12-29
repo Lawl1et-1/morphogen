@@ -319,3 +319,33 @@ reported result depends on this test; M1/M5 numbers were computed separately on 
   0.77, 0.65, 0.07, 0.01, 0.01 at 1, 2, 4, 8, 16 T. The best rule of the plain run becomes stripes (0.71 to 0.46). New
   evolved seeds 0, 2, 3, 4 stay at 0.64–0.68; seed 1 moves between 0.38 and 0.53. The conclusion on backprop was
   changed accordingly, and the demo says that this rule breaks down.
+
+## M11 — fixing the evaluation (pre-registered 2026-12-29, before any M11 measurement)
+Numbers marked PILOT come from an independent numpy reimplementation and are to be reproduced here, not trusted.
+No rule is trained in M11. Rules: first rules (`<target>`), new rules (`<target>_b600`), both backprop runs; every seed is reported.
+- **M11.1 Static null.** Hypothesis: a static image that never went through any dynamics scores as high as the evolved rules on
+  the snapshot score. Null = white noise x Gaussian in log-wavenumber (applied to the amplitude, centre 11.5 px, sd 0.05, 0.1,
+  0.2, 0.3), thresholded at a quantile (fill 0.2, 0.25, 0.3, 0.35, 0.4 for spots; 0.4, 0.45, 0.5 otherwise). Stripes: also a
+  Gaussian on the angle, sd 0.25 rad, around one random direction per image. Metric: v2 and v3 snapshot score. The best setting
+  is chosen by mean v2 on 64 images (seed 1) and reported on 64 other images (seed 2). Grid 96 x 96 (as the pilot) and 64 x 64.
+  Reproduction rule: best null v2 at 96 x 96 within 0.03 of the pilot (0.63 / 0.78 / 0.71). If the null is below every evolved
+  rule on all targets, the pilot does not hold: stop.
+- **M11.2 Regularity, never used for training.** On the image binarised at 0.5, 96 x 96, 16 inits, 1 T, all on the torus:
+  area CV and aspect ratio of components of at least 4 px (spots), nearest-neighbour distance CV of their centroids (spots),
+  stripe width CV = CV of the distance transform at its local maxima (stripes, labyrinth), peak power = share of non-DC power
+  within 15 % of the peak wavenumber (all). Area CV without the 4 px limit is also reported.
+  Unit = one rule (mean of its 16 images); null = 5 independent batches of 16 images at the setting chosen in M11.1.
+  Decision rule: a metric separates new rules from the null if the permutation p, Holm-corrected over the targets it is used
+  for, is below 0.05 AND the rules lie on the Gray-Scott side of the null. Separation in the wrong direction is reported as such.
+- **M11.3 Success as a conjunction.** A sample has the right morphology if classify_morphology gives the target, std > 0.15 and the
+  dominant wavelength is 8-16 px (the last two because a blank tissue is otherwise called a labyrinth). A rule passes if:
+  (a) forms: at 1 T at least 75 % of 16 inits are right, from noise 0.1 or from a uniform start; (b) keeps: at least 75 % right at
+  16 T; (c) regrows: mean window activity back to 80 % within 1 T after erasing the central half; (d) big: at least 3 of 4
+  inits right on 256 x 256 after 2 T. a-c on 64 x 64. Gray-Scott is judged from its seeded squares and, separately, from noise 0.1.
+  The static null fails (a) and (c) by construction: it has no dynamics. That is the point of the conjunction, not a result.
+- **M11.4 Regrowth.** Samples at 0.02, 0.05, 0.1, 0.15, 0.2, 0.25, 0.5, 1 T, on 64 x 64 and 96 x 96. t80 = first sample where the mean
+  window activity is at least 80 % of its value before damage. Hypothesis (PILOT, spots): Gray-Scott about 0.10 T, evolved
+  0.20-0.25 T. Caveat fixed now: T is a convention (256 updates, 6000 Euler steps), so the measured formation time (first sample
+  with 90 % of the score at 1 T) is reported too, and t80 is also given in units of it.
+- **M11.5 Statistics.** Sample SD (ddof = 1), percentile bootstrap 95 % CI of the mean over seeds (10,000 resamples; too narrow for n = 5,
+  said wherever it is shown), Holm over spots / stripes / labyrinth. A README claim "improved" stays only if Holm p < 0.05.
