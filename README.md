@@ -45,7 +45,7 @@ round, with the French flag, is in [hero.png](results/figures/hero.png).*
   | | Gray-Scott | Gray-Scott, binarised | first rules | new rules |
   |---|---|---|---|---|
   | spots | 0.90 | 0.75 | 0.55 ± 0.03 | 0.63 ± 0.05 |
-  | stripes | 0.89 | 0.78 | 0.70 ± 0.01 | 0.74 ± 0.01 |
+  | stripes | 0.89 | 0.78 | 0.70 ± 0.02 | 0.74 ± 0.01 |
   | labyrinth | 0.81 | 0.72 | 0.59 ± 0.03 | 0.65 ± 0.02 |
 
 - **Re-formation after damage is comparable to Gray-Scott or slower, depending on the pattern and the metric.** Structure
@@ -58,7 +58,7 @@ round, with the French flag, is in [hero.png](results/figures/hero.png).*
 - **The limit is not only the network.** Trained by gradient descent, the same network reached a higher spot
   fitness in its best run (0.64 against 0.57 for the best evolved rule), but only 1 of 3 seeds worked, most of the gain
   is smooth pigment, and that rule destroys its own pattern when left running. Evolved rules were more reliable
-  (0.53 ± 0.07 against 0.39 ± 0.19) and 4/5 keep their score for 16 formation times (§3.5).
+  (0.53 ± 0.08 against 0.39 ± 0.23) and 4/5 keep their score for 16 formation times (§3.5).
 - **Driven by the Laplacian, but not classical reaction–diffusion.**
   - Removing the Laplacian input destroys every pattern (30/30 rules).
   - Reaction plus linear diffusion explains 41–80 % of the update, vs 96 %+ for Gray-Scott.
@@ -74,7 +74,7 @@ round, with the French flag, is in [hero.png](results/figures/hero.png).*
 - **Ablations (first round): stochastic updates matter most.**
   - With synchronous updates 0/5 seeds make spots; all get stuck on stripes.
   - At a fixed budget a wide population beats a long run (64 × 200: 0.41 ± 0.02;
-    16 × 800: 0.29 ± 0.06).
+    16 × 800: 0.29 ± 0.07).
   - OpenAI-ES ≈ CMA-ES > GA, and 16 channels add nothing over 8.
 
 The limitations are stated in [§5](#5-limitations). Among them, two fitness definitions
@@ -166,10 +166,10 @@ Two bands already score 0.65 here. *Version 3* multiplies the score by
 |---|---|---|---|
 | spots | 0.40 ± 0.04 | 0.41, 0.38, 0.45, 0.40, 0.34 | 5/5 spots (irregular sizes, some elongated) |
 | stripes | 0.40 ± 0.04 | 0.34, 0.43, 0.42, 0.38, 0.43 | 5/5 oriented stripes (anisotropy 0.82–0.98); the angle differs per seed |
-| labyrinth | 0.38 ± 0.03 | 0.35, 0.33, 0.42, 0.41, 0.40 | 5/5 isotropic labyrinths (anisotropy 0.11–0.26, GS 0.13–0.25) |
-| flag | 0.50 ± 0.08 | 0.35, 0.51, 0.53, 0.56, 0.53 | 4/5 two bands with one sharp boundary; 1/5 three ragged bands |
+| labyrinth | 0.38 ± 0.04 | 0.35, 0.33, 0.42, 0.41, 0.40 | 5/5 isotropic labyrinths (anisotropy 0.11–0.26, GS 0.13–0.25) |
+| flag | 0.50 ± 0.09 | 0.35, 0.51, 0.53, 0.56, 0.53 | 4/5 two bands with one sharp boundary; 1/5 three ragged bands |
 | *labyrinth v1 (failed)* | *0.38 ± 0.03 (v1 fitness)* | | *2/5 labyrinths, 3/5 oriented stripes* |
-| *flag v1 (failed)* | *0.47 ± 0.01 (v1 fitness)* | | *salt-and-pepper noise, no bands (fitness exploit)* |
+| *flag v1 (failed)* | *0.47 ± 0.02 (v1 fitness, 2 seeds)* | | *salt-and-pepper noise, no bands (fitness exploit)* |
 
 **New rules** (OpenAI-ES, 64 × 600, fitness v3), with old and new rules scored under both versions. The
 Gray-Scott rows show the pattern score only, smooth and binarised at 0.5:
@@ -179,17 +179,17 @@ Gray-Scott rows show the pattern score only, smooth and binarised at 0.5:
 | spots | Gray-Scott | | – | – | 0.90 | 0.94 | 0.75 |
 | spots | Gray-Scott, binarised | | – | – | 0.75 | 0.75 | 0.75 |
 | spots | NCA, first rules | 5/5 | 0.40 ± 0.04 | 0.39 ± 0.04 | 0.55 ± 0.03 | 0.54 ± 0.03 | 0.54 ± 0.03 |
-| spots | **NCA, new rules** | 5/5 | 0.53 ± 0.07 | 0.53 ± 0.07 | 0.63 ± 0.05 | 0.62 ± 0.05 | 0.62 ± 0.05 |
-| spots | same NCA, backprop | 2/3 | 0.38 ± 0.15 | 0.37 ± 0.16 | 0.51 ± 0.14 | 0.49 ± 0.17 | 0.44 ± 0.09 |
-| spots | same NCA, backprop with collapse recovery | 1/3 | 0.39 ± 0.18 | 0.39 ± 0.19 | 0.57 ± 0.14 | 0.57 ± 0.16 | 0.49 ± 0.09 |
+| spots | **NCA, new rules** | 5/5 | 0.53 ± 0.08 | 0.53 ± 0.08 | 0.63 ± 0.05 | 0.62 ± 0.05 | 0.62 ± 0.06 |
+| spots | same NCA, backprop | 2/3 | 0.38 ± 0.18 | 0.37 ± 0.20 | 0.51 ± 0.18 | 0.49 ± 0.20 | 0.44 ± 0.11 |
+| spots | same NCA, backprop with collapse recovery | 1/3 | 0.39 ± 0.22 | 0.39 ± 0.23 | 0.57 ± 0.17 | 0.57 ± 0.20 | 0.49 ± 0.11 |
 | stripes | Gray-Scott | | – | – | 0.89 | 0.94 | 0.78 |
 | stripes | Gray-Scott, binarised | | – | – | 0.78 | 0.78 | 0.78 |
-| stripes | NCA, first rules | 5/5 | 0.40 ± 0.04 | 0.40 ± 0.04 | 0.70 ± 0.01 | 0.69 ± 0.02 | 0.68 ± 0.01 |
-| stripes | **NCA, new rules** | 5/5 | 0.50 ± 0.02 | 0.50 ± 0.02 | 0.74 ± 0.01 | 0.74 ± 0.01 | 0.72 ± 0.01 |
+| stripes | NCA, first rules | 5/5 | 0.40 ± 0.04 | 0.40 ± 0.04 | 0.70 ± 0.02 | 0.69 ± 0.02 | 0.68 ± 0.02 |
+| stripes | **NCA, new rules** | 5/5 | 0.50 ± 0.03 | 0.50 ± 0.03 | 0.74 ± 0.01 | 0.74 ± 0.01 | 0.72 ± 0.01 |
 | labyrinth | Gray-Scott | | – | – | 0.81 | 0.86 | 0.72 |
 | labyrinth | Gray-Scott, binarised | | – | – | 0.72 | 0.71 | 0.72 |
-| labyrinth | NCA, first rules | 5/5 | 0.38 ± 0.03 | 0.37 ± 0.03 | 0.59 ± 0.03 | 0.58 ± 0.03 | 0.58 ± 0.03 |
-| labyrinth | **NCA, new rules** | 5/5 | 0.51 ± 0.05 | 0.50 ± 0.05 | 0.65 ± 0.02 | 0.64 ± 0.02 | 0.63 ± 0.02 |
+| labyrinth | NCA, first rules | 5/5 | 0.38 ± 0.04 | 0.37 ± 0.04 | 0.59 ± 0.03 | 0.58 ± 0.03 | 0.58 ± 0.03 |
+| labyrinth | **NCA, new rules** | 5/5 | 0.51 ± 0.06 | 0.50 ± 0.06 | 0.65 ± 0.02 | 0.64 ± 0.02 | 0.63 ± 0.02 |
 
 - All three targets improve under both versions, so the gain is not a change of metric (permutation
   test over seeds: spots p = 0.04, stripes p = 0.008, labyrinth p = 0.02; with five seeds per group the
@@ -240,19 +240,19 @@ the only one whose bands last, see §3.6):
 |---|---|---|---|---|---|---|---|---|---|---|
 | spots | Gray-Scott | 4 | 0.90 | 11.5 | 1 (ref) | 0.91 | 1.01 | 0.25 | 0.90 | 0.92 (256²) |
 | spots | Gray-Scott, binarised | 4 | 0.75 | 11.4 | 0.70 | 0.76 | 1.01 | 0.25 | 0.75 | 0.76 (256²) |
-| spots | NCA, first rules | 656 | 0.55 ± 0.03 | 12.0 ± 0.3 | 0.42 ± 0.04 | 0.60 ± 0.03 | 1.00 ± 0.13 | 0.25 | 0.58 ± 0.03 | 0.58 ± 0.03 (256²) |
-| spots | **NCA, new rules** | 656 | 0.63 ± 0.05 | 11.1 ± 0.4 | 0.51 ± 0.05 | 0.63 ± 0.08 | 0.99 ± 0.06 | 0.25 | 0.62 ± 0.07 | 0.62 ± 0.10 (256²) |
+| spots | NCA, first rules | 656 | 0.55 ± 0.03 | 12.0 ± 0.3 | 0.42 ± 0.05 | 0.60 ± 0.03 | 1.00 ± 0.14 | 0.25 | 0.58 ± 0.03 | 0.58 ± 0.04 (256²) |
+| spots | **NCA, new rules** | 656 | 0.63 ± 0.05 | 11.1 ± 0.5 | 0.51 ± 0.06 | 0.63 ± 0.09 | 0.99 ± 0.07 | 0.25 | 0.62 ± 0.08 | 0.62 ± 0.11 (256²) |
 | stripes | Gray-Scott | 5 | 0.89 | 11.5 | 1 (ref) | 0.92 | 1.00 | 0.25 | 0.91 | 0.92 (256²) |
 | stripes | Gray-Scott, binarised | 5 | 0.78 | 11.5 | 0.71 | 0.80 | 1.00 | 0.25 | 0.80 | 0.81 (256²) |
-| stripes | NCA, first rules | 656 | 0.70 ± 0.01 | 11.6 ± 0.5 | 0.54 ± 0.04 | 0.76 ± 0.01 | 1.00 ± 0.01 | 0.25 | 0.73 ± 0.01 | 0.73 ± 0.01 (256²) |
-| stripes | **NCA, new rules** | 656 | 0.74 ± 0.01 | 11.5 ± 0.2 | 0.63 ± 0.02 | 0.78 ± 0.01 | 1.00 ± 0.01 | 0.25 | 0.76 ± 0.01 | 0.76 ± 0.01 (256²) |
+| stripes | NCA, first rules | 656 | 0.70 ± 0.02 | 11.6 ± 0.6 | 0.54 ± 0.04 | 0.76 ± 0.02 | 1.00 ± 0.01 | 0.25 | 0.73 ± 0.01 | 0.73 ± 0.01 (256²) |
+| stripes | **NCA, new rules** | 656 | 0.74 ± 0.01 | 11.5 ± 0.3 | 0.63 ± 0.02 | 0.78 ± 0.01 | 1.00 ± 0.01 | 0.25 | 0.76 ± 0.01 | 0.76 ± 0.01 (256²) |
 | labyrinth | Gray-Scott | 4 | 0.81 | 11.8 | 1 (ref) | 0.79 | 0.99 | 0.25 | 0.81 | 0.86 (256²) |
 | labyrinth | Gray-Scott, binarised | 4 | 0.72 | 11.9 | 0.71 | 0.70 | 0.99 | 0.25 | 0.72 | 0.75 (256²) |
-| labyrinth | NCA, first rules | 656 | 0.59 ± 0.03 | 12.0 ± 0.5 | 0.53 ± 0.04 | 0.57 ± 0.12 | 0.97 ± 0.06 | 0.25 | 0.61 ± 0.03 | 0.63 ± 0.03 (256²) |
-| labyrinth | **NCA, new rules** | 656 | 0.65 ± 0.02 | 11.6 ± 0.6 | 0.61 ± 0.01 | 0.65 ± 0.03 | 0.98 ± 0.05 | 0.25 | 0.65 ± 0.02 | 0.68 ± 0.02 (256²) |
+| labyrinth | NCA, first rules | 656 | 0.59 ± 0.03 | 12.0 ± 0.6 | 0.53 ± 0.04 | 0.57 ± 0.14 | 0.97 ± 0.06 | 0.25 | 0.61 ± 0.04 | 0.63 ± 0.03 (256²) |
+| labyrinth | **NCA, new rules** | 656 | 0.65 ± 0.02 | 11.6 ± 0.6 | 0.61 ± 0.01 | 0.65 ± 0.04 | 0.98 ± 0.05 | 0.25 | 0.65 ± 0.02 | 0.68 ± 0.02 (256²) |
 | flag | Wolpert | 4 | 1.00 | – | – | 1.00 | 1.00 | 0.25 | 1.00 | 0.63 (W=128) |
-| flag | NCA, first rules | 656 | 0.64 ± 0.04 | – | – | 0.66 ± 0.02 | 0.53 ± 0.15 | never (4/5) | 0.66 ± 0.03 | 0.51 ± 0.05 (W=128) |
-| flag | **NCA, new rules** | 656 | 0.80 ± 0.12 | – | – | 0.55 ± 0.23 | 0.42 ± 0.26 | never (4/5) | 0.77 ± 0.13 | 0.59 ± 0.03 (W=128) |
+| flag | NCA, first rules | 656 | 0.64 ± 0.04 | – | – | 0.66 ± 0.02 | 0.53 ± 0.17 | never (4/5) | 0.66 ± 0.03 | 0.51 ± 0.05 (W=128) |
+| flag | **NCA, new rules** | 656 | 0.80 ± 0.13 | – | – | 0.55 ± 0.26 | 0.42 ± 0.29 | never (4/5) | 0.77 ± 0.14 | 0.59 ± 0.03 (W=128) |
 
 How to read the columns (full protocol in [docs/method.md](docs/method.md) §4):
 
@@ -304,7 +304,7 @@ What the comparison shows:
   evolved rules first flash with speckle everywhere in it and then form the pattern again.
 - **Persistence.** NCA patterns keep changing slowly. Persistence at 8T is 0.63–0.78 for the new rules
   (first rules 0.57–0.76) vs 0.79–0.92 for Gray-Scott and 0.70–0.80 for its binarised version. For spots the
-  change between rounds (0.60 ± 0.03 to 0.63 ± 0.08) is within the seed-to-seed spread.
+  change between rounds (0.60 ± 0.03 to 0.63 ± 0.09) is within the seed-to-seed spread.
 - **Flag (first rules; the second attempt is in §3.6).** Wolpert's model is perfect by construction on the training width. But its
   decay length is fixed, so on a twice-wider tissue the bands do not rescale (0.63).
   The evolved flags lose less on the wider tissue relative to their own score (0.64 →
@@ -498,9 +498,9 @@ best rule after a collapse and halves the learning rate. Both are reported:
 
 | spots | per seed (v3) | test fitness, v3 | pattern score, v2 | score, v2, binarised | makes spots |
 |---|---|---|---|---|---|
-| evolved, new rules | 0.57, 0.38, 0.57, 0.56, 0.56 | 0.53 ± 0.07 | 0.63 ± 0.05 | 0.62 ± 0.05 | 5/5 |
-| backprop | 0.31, 0.60, 0.21 | 0.37 ± 0.16 | 0.51 ± 0.14 | 0.44 ± 0.09 | 2/3 |
-| backprop, collapse recovery | 0.35, 0.64, 0.18 | 0.39 ± 0.19 | 0.57 ± 0.14 | 0.49 ± 0.09 | 1/3 |
+| evolved, new rules | 0.57, 0.38, 0.57, 0.56, 0.56 | 0.53 ± 0.08 | 0.63 ± 0.05 | 0.62 ± 0.06 | 5/5 |
+| backprop | 0.31, 0.60, 0.21 | 0.37 ± 0.20 | 0.51 ± 0.18 | 0.44 ± 0.11 | 2/3 |
+| backprop, collapse recovery | 0.35, 0.64, 0.18 | 0.39 ± 0.23 | 0.57 ± 0.17 | 0.49 ± 0.11 | 1/3 |
 
 - **The network can score higher than evolution found:** 0.64 against 0.57. So 0.57 is not a hard limit of the
   architecture for the fitness that was optimised, which looks at T and T + 128 steps only.
@@ -543,7 +543,7 @@ three contiguous bands of three different colours, each at least 10 % of the wid
 ![new flag rules](results/runs/flag_v3/seeds.png)
 
 - **Better:** 3/5 seeds make three clean bands on most test starts (first round 0/5). Gated fitness 0.04 ± 0.04 →
-  0.50 ± 0.15 (p = 0.008), v2 snapshot score 0.64 ± 0.04 → 0.81 ± 0.12 (p = 0.04).
+  0.50 ± 0.17 (p = 0.008), v2 snapshot score 0.64 ± 0.04 → 0.81 ± 0.13 (p = 0.04).
 - **Not better:** the v2 fitness, which includes persistence, stays at 0.50 → 0.52 (p = 0.83), because most of the
   new flags do not last. Seed 1 loses its third band within 4 T, seed 2 within 8 T. Seed 0 has a ragged third band
   and seed 3 makes diagonal red-white stripes.
@@ -563,11 +563,11 @@ three contiguous bands of three different colours, each at least 10 % of the wid
 | **default** (C = 8, 3×3, fire rate 0.5, CMA-ES, pop 32 × 400) | 0.40 ± 0.04 | 0.41, 0.38, 0.45, 0.40, 0.34 | 5/5 |
 | C = 4 channels (336 params) | 0.32 ± 0.07 | 0.26, 0.35, 0.26, 0.43, 0.28 | 3/5 (2 make stripes) |
 | C = 16 channels (1,296 params) | 0.39 ± 0.04 | 0.35, 0.41, 0.45, 0.40, 0.36 | 5/5 |
-| 5×5 perception | 0.33 ± 0.12 | 0.24, 0.47, 0.25, 0.22, 0.48 | 2/5 (3 make stripes) |
+| 5×5 perception | 0.33 ± 0.13 | 0.24, 0.47, 0.25, 0.22, 0.48 | 2/5 (3 make stripes) |
 | synchronous updates (fire rate 1) | 0.27 ± 0.02 | 0.23, 0.28, 0.29, 0.27, 0.28 | **0/5** (all make stripes) |
-| OpenAI-ES (σ 0.05, Adam lr 0.03) | 0.42 ± 0.09 | 0.50, 0.31, 0.48, 0.49, 0.31 | 5/5 |
+| OpenAI-ES (σ 0.05, Adam lr 0.03) | 0.42 ± 0.10 | 0.50, 0.31, 0.48, 0.49, 0.31 | 5/5 |
 | GA (truncation + elitism) | 0.34 ± 0.02 | 0.33, 0.34, 0.37, 0.35, 0.33 | 5/5 |
-| pop 16 × 800 generations | 0.29 ± 0.06 | 0.36, 0.31, 0.22, 0.35, 0.21 | 5/5 |
+| pop 16 × 800 generations | 0.29 ± 0.07 | 0.36, 0.31, 0.22, 0.35, 0.21 | 5/5 |
 | pop 64 × 200 generations | 0.41 ± 0.02 | 0.38, 0.42, 0.41, 0.39, 0.44 | 5/5 |
 
 "Makes spots" is measured, not judged by eye: anisotropy < 0.5 and Euler density > 0.5 on
@@ -591,7 +591,7 @@ compared with the seed-to-seed spread.
   (DECISIONS.md), so the ranking OES ≈ CMA-ES > GA is tentative.
 - **Population size.** At a fixed budget, wider populations with fewer generations work
   better (pop 64 × 200: 0.41 ± 0.02, the lowest spread) than narrow ones with more
-  generations (pop 16 × 800: 0.29 ± 0.06). The landscape rewards exploration more than
+  generations (pop 16 × 800: 0.29 ± 0.07). The landscape rewards exploration more than
   long refinement.
 
 

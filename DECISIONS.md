@@ -454,3 +454,9 @@ Question: do the evolved rules need more than reaction-diffusion? All scored lik
 - **Amendment to M13, made before any E, F, ES 0.01 or CMA-ES 64 x 600 rule existed.** Backprop rules that never form spots are flat for a trivial reason (0.95-1.00: noise
   cannot spoil a score that is already poor), while the two that form spots have 0.79 and 0.27. Over all seeds the manipulation check could therefore not see
   F becoming flatter. It now compares rules that form spots only; the all-seed version is still reported. Everything else is unchanged.
+
+### M13 running notes (2026-12-29)
+- OpenAI-ES (sigma 0.01) and CMA-ES 64 x 600 train in a second process beside the backprop pipeline, to save time. Same configurations and seeds as registered.
+  Wall times of these runs are therefore not comparable with earlier ones and must not be used for speed claims.
+- Both processes stood still once for about 48 min (OpenAI-ES seed 2, generations 120-130). Windows logged no sleep event; cause unknown. Both went on by themselves.
+- README: every SD over seeds is now the sample SD (n - 1), recomputed from the saved per-seed values. No mean changed.
