@@ -8,10 +8,14 @@ from m13_analyse import one_sided_p, within  # noqa: E402
 
 
 def test_a_difference_between_groups_is_not_a_relation_within_them():
-    rng = np.random.default_rng(0)
-    g = [[{"x": m + rng.normal(), "y": m + rng.normal()} for _ in range(8)] for m in (0, 50)]
-    assert within([g[0] + g[1]], "x", "y")["p"] < 0.01  # pooled: strong
-    assert within(g, "x", "y")["p"] > 0.05              # within: nothing
+    pooled, inside = [], []
+    for s in range(100):
+        rng = np.random.default_rng(s)
+        g = [[{"x": m + rng.normal(), "y": m + rng.normal()} for _ in range(8)] for m in (0, 50)]
+        pooled.append(within([g[0] + g[1]], "x", "y", n=300)["p"] < 0.05)
+        inside.append(within(g, "x", "y", n=300)["p"] < 0.05)
+    assert np.mean(pooled) > 0.9    # pooled: a strong, misleading correlation
+    assert np.mean(inside) <= 0.12  # within: about 5 % false positives
 
 
 def test_a_relation_within_groups_is_found_and_a_control_removes_it():

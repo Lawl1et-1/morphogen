@@ -437,3 +437,6 @@ Question: do the evolved rules need more than reaction-diffusion? All scored lik
 - **M14.4 Optimised Gray-Scott**: F, k, Du, Dv in the box [0.01, 0.08] x [0.045, 0.07] x [0.1, 0.2] x [0.04, 0.1] (explicit Euler is stable there), OpenAI-ES with the
   same sigma and learning rate on sigmoid coordinates, fitness v3 with snapshots at 3,000 and 6,000 steps, 4 inits from seeded squares, pop 64. Reduced budget:
   40 generations (2,560 evaluations instead of 38,400, for 4 parameters instead of 656), starting at the best of 64 random points, 5 seeds.
+- **M13 analysis code** (`m13_analyse.py`) was committed before any E, F, ES 0.01 or CMA-ES 64 x 600 rule existed. Checked on simulated data without a relation
+  (600 runs, 2 groups of 8): the within-method test rejects at 0.05 in 4.2 % of cases, 5.7 % with an unrelated control and 8.7 % when a strong
+  confounder is partialled out, so p-values "with score at 1 T partialled out" are slightly too small.
