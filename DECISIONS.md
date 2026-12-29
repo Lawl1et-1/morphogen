@@ -377,3 +377,28 @@ No rule is trained in M11. Rules: first rules (`<target>`), new rules (`<target>
   survives, barely. With ddof = 1 some SDs grow by 0.01 (new spots 0.53 +- 0.08). It is an improvement on a score a static image matches.
 - **Speed:** evolution costs the same per rule at any batch size (13.6 min per 64 x 600 run). Backprop gains from batching seeds: 6.8 min per
   seed with 5 seeds at once against 19 min alone (3,000 steps).
+
+## M12 — Gate 1 decisions and checks (logged 2026-12-29, before any new training or M12 measurement)
+Changes requested at Gate 1. GPU cap for everything left: 12 h.
+- **Seeds.** D (plain backprop), E (pool), F (weight noise): seeds in the fixed order 0, 1, 2, ...; stop when 5 rules form spots at 1 T
+  (at least 75 % of 16 inits right, M11.3 definition, from noise 0.1), at most 10. Seeds are trained in batches because that is three times
+  cheaper, so the rule is checked after seed 4 and after seed 9, for all three conditions. Every trained seed is reported.
+- **Primary outcome, all seeds:** passes "forms and keeps to 16 T". F (8 % noise) against D, two-sided Fisher exact test, with counts.
+  Power is low: 0/5 against 3/5 gives p = 0.17, 0/5 against 4/5 p = 0.048.
+- **Secondary, conditional on forming spots:** retention = score(16 T) / score(1 T).
+- F at 3 % and 15 % only if time remains. OpenAI-ES at sigma 0.01, 5 seeds, otherwise as spots_b600. Other sigmas and ES + pool: skipped.
+- A correlation pooled over methods is not evidence for H1 by itself. Key evidence: F against D, then the relation within methods.
+- Order: checks, existing rules, then D, E, F 8 %, CMA-ES, ES sigma 0.01, then Phase 2 on spots. If over 12 h, cut F 3 % / 15 %, then CMA-ES, then
+  the Phase 2 NCA variants; never D or F 8 %.
+- **M12.1 Regrowth, confirmation.** The post hoc metric of M11.4 unchanged, on fresh inits (seed 1007, 32 of them), 64 x 64, samples at 0.05, 0.1, 0.125,
+  0.15, 0.175, 0.2, 0.225, 0.25, 0.275, 0.3, 0.35, 0.5, 1 T. 95 % interval of t80 per rule by bootstrap over inits.
+- **M12.2 Regrowth or new formation?** The window's contrast and share of power near 11.5 px, relative to the formed pattern (both at least 80 %, lasting), are
+  timed after erasing the window and from an all-zero grid. Ratio near 1 = the hole re-forms like empty tissue; well below 1 = the surroundings
+  help. Gray-Scott from its rest state is expected never to form.
+- **M12.3 Aspect ratio at equal fill.** For every new spot rule: null at the rule's own mean fill, bandwidths 0.05, 0.1, 0.2, 0.3, 5 batches of 16. The claim
+  stays only if every rule's aspect ratio is below the null's at its own fill for all four bandwidths.
+- **M12.4 Existing rules, EXPLORATORY (the results already exist).** All spot rules with 656 parameters and fire rate 0.5. Persistence: 16 inits (seed 7), 1 to 64 T.
+  Flatness: score at 1 T under 32 Gaussian weight perturbations of 1, 3, 8, 15 % of the weight RMS (the same 32 directions for all rules, 8 inits), divided
+  by the unperturbed score, median over perturbations. Ceiling check: if more than 80 % of the evolved rules that form spots have retention above 0.95,
+  retention is at a ceiling and the continuous measure is used: morphology drift per T = distance between (anisotropy, Euler density,
+  fill, wavelength / 11.5) at 1 T and 16 T, divided by 15, mean over inits.
