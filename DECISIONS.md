@@ -440,3 +440,17 @@ Question: do the evolved rules need more than reaction-diffusion? All scored lik
 - **M13 analysis code** (`m13_analyse.py`) was committed before any E, F, ES 0.01 or CMA-ES 64 x 600 rule existed. Checked on simulated data without a relation
   (600 runs, 2 groups of 8): the within-method test rejects at 0.05 in 4.2 % of cases, 5.7 % with an unrelated control and 8.7 % when a strong
   confounder is partialled out, so p-values "with score at 1 T partialled out" are slightly too small.
+
+### M12 results (2026-12-29)
+- **M12.1** t80 on fresh inits: Gray-Scott 0.175 / 0.10 / 0.125 T; new rules 0.20-0.275 / 0.175-0.225 / 0.15-0.25 T (intervals in `m12_checks/table.md`; spots seed 1 has
+  no upper limit). **M12.2** Hole / empty grid time ratio 0.86-1.10 for all 15 new rules: the hole re-forms like empty tissue. Gray-Scott never forms from its rest
+  state. **M12.3** Aspect ratio below the null at equal fill for 10/10 rules and 4 bandwidths: the claim stays.
+- **M12.4, exploratory, 42 existing rules.** Form and keep to 16 T: CMA-ES 19/19 (all to 64 T), OpenAI-ES 9/12, GA 2/5 (0 to 64 T), backprop 0/6 (2 form at 1 T by the
+  noise-0.1 criterion). So "evolution keeps its patterns" is not general: it depends on the evolution strategy.
+  Ceiling: 32 of 36 evolved rules have retention above 0.95 (their score even rises), so drift per T is the persistence measure for M13, by the rule fixed above.
+  Flatness (8 %) against drift within methods: rho -0.41, p 0.016; with score at 1 T partialled out -0.20, p 0.27. Against retention 0.26, p 0.14. The groups mix
+  budgets and fitness versions, so this is weak evidence. Counterexamples: OpenAI-ES seeds that lose their pattern are flat (0.94-0.95).
+  Share of clamped states goes with more drift (rho 0.48, p 0.003; one of four controls looked at, not corrected).
+- **Amendment to M13, made before any E, F, ES 0.01 or CMA-ES 64 x 600 rule existed.** Backprop rules that never form spots are flat for a trivial reason (0.95-1.00: noise
+  cannot spoil a score that is already poor), while the two that form spots have 0.79 and 0.27. Over all seeds the manipulation check could therefore not see
+  F becoming flatter. It now compares rules that form spots only; the all-seed version is still reported. Everything else is unchanged.

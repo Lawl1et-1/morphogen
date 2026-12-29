@@ -100,11 +100,15 @@ def main():
                 continue
             a, b = sum(r["keeps16"] for r in g), sum(r["keeps16"] for r in D)
             res[f"{c} vs D"] = {"keeps": [a, len(g)], "keeps_D": [b, len(D)], "fisher_p": float(fisher_exact([[a, len(g) - a], [b, len(D) - b]])[1]),
-                                "flatter_p_one_sided": one_sided_p([r["flat0.08"] for r in g], [r["flat0.08"] for r in D])}
+                                "flatter_p_one_sided_all_seeds": one_sided_p([r["flat0.08"] for r in g], [r["flat0.08"] for r in D])}
+            gf, df = ([r["flat0.08"] for r in h if r["forms"]] for h in (g, D))
+            res[f"{c} vs D"]["flatter_p_one_sided_forming"] = one_sided_p(gf, df) if gf and df else None
+            res[f"{c} vs D"]["median_flatness_forming"] = [float(np.median(v)) if v else None for v in (gf, df)]
         F, E = res.get("F backprop + 8 % weight noise vs D"), res.get("E backprop + pool vs D")
         if F:
             rate = lambda k: k[0] / k[1]  # noqa: E731
-            flat_ok, more = F["flatter_p_one_sided"] < 0.05, rate(F["keeps"]) > rate(F["keeps_D"])
+            pf = F["flatter_p_one_sided_forming"]
+            flat_ok, more = pf is not None and pf < 0.05, rate(F["keeps"]) > rate(F["keeps_D"])
             w = res[f"within, all methods, flatness 8 % vs {measure}"]
             rel = w["p"] is not None and w["p"] < 0.05 and (w["rho"] < 0 if measure == "drift" else w["rho"] > 0)
             e_wins = E and E["fisher_p"] < 0.05 and rate(E["keeps"]) > rate(E["keeps_D"])
