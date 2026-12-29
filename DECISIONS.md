@@ -460,3 +460,18 @@ Question: do the evolved rules need more than reaction-diffusion? All scored lik
   Wall times of these runs are therefore not comparable with earlier ones and must not be used for speed claims.
 - Both processes stood still once for about 48 min (OpenAI-ES seed 2, generations 120-130). Windows logged no sleep event; cause unknown. Both went on by themselves.
 - README: every SD over seeds is now the sample SD (n - 1), recomputed from the saved per-seed values. No mean changed.
+
+## M15 - How does a rule lose its pattern? (Phase 4; written 2026-12-30, before any E or F rule was finished)
+
+The user approved working past Gate 3 overnight. Descriptive case study of two rules, not a test over seeds: it cannot by itself explain a method difference.
+- **Rules.** Collapsing: the forming D rule (`backprop_spots`) with the highest fraction of right patterns at 1 T, ties by score at 1 T. Lasting: among E and F rules that form
+  and keep to 16 T, the one with the highest score at 1 T (same trainer, so the closest match); if there is none, the `spots_b600` rule with the median test fitness.
+- **Run.** 16 fresh inits (seed 31), 64 x 64, 16 T, state looked at every 32 updates.
+- **Onset**: first time at or after 1 T from which the median score stays below 80 % of its value at 1 T.
+- **Which channel first**: per channel, the mean and spatial SD of each look, in units of their SD over the inits between 0.75 and 1.25 T (at least 0.02). A channel has drifted from the first look
+  after 1 T at which the median over inits of the larger of the two is above 3 for the rest of the run. Report the order, and whether hidden channels go before the pigment.
+- **Checkerboard**: share of a channel's non-DC power within the outer ring (radius above 0.8 of the Nyquist frequency). "Grows" = the median share, in any channel, at least doubles from 1 T
+  AND exceeds 0.10 at or before the onset in the collapsing rule, and no channel does so within 16 T in the lasting rule.
+- **Swap** (collapsing rule only): E = state at 1 T, L = state at onset + 2 T (at most 16 T). Four starts: E, L, pigment of E with hidden channels of L, pigment of L with hidden channels of E; 2 T more each.
+  "The hidden state carries the collapse" = both mixed starts end nearer (median score) to the run that gave their hidden channels than to the one that gave their pigment. If E itself falls below 80 % within
+  these 2 T, or L is not below 80 % of E at the start, the swap is not interpretable and is reported as such.
