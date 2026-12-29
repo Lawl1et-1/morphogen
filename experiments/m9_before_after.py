@@ -21,6 +21,7 @@ from morphogen.analysis import (EvalSpec, GSModel, NCAModel, classify_morphology
                                 normalised_radial_spectrum, permutation_p, score_images,
                                 spectrum_similarity)
 from morphogen.runs import load_run
+from morphogen.stats import mean_sd
 from morphogen.utils import RESULTS, get_device, load_json, save_json, seed_everything, update_json
 
 OUT = RESULTS / "m9_before_after"
@@ -65,7 +66,7 @@ def measure(path, target, dev, gs_spec):
 
 
 def ms(v):
-    return f"{np.mean(v):.2f} ± {np.std(v):.2f}"
+    return mean_sd(v)
 
 
 def tables(res):

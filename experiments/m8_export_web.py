@@ -40,7 +40,7 @@ def best_seed(target, suffix=""):
 
 
 def ms(vals):
-    return f"{np.mean(vals):.2f} ± {np.std(vals):.2f}"
+    return f"{np.mean(vals):.2f} ± {np.std(vals, ddof=1):.2f}"
 
 
 def summary():

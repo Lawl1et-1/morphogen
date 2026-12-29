@@ -349,3 +349,31 @@ No rule is trained in M11. Rules: first rules (`<target>`), new rules (`<target>
   with 90 % of the score at 1 T) is reported too, and t80 is also given in units of it.
 - **M11.5 Statistics.** Sample SD (ddof = 1), percentile bootstrap 95 % CI of the mean over seeds (10,000 resamples; too narrow for n = 5,
   said wherever it is shown), Holm over spots / stripes / labyrinth. A README claim "improved" stays only if Holm p < 0.05.
+
+### M11 results (2026-12-29)
+- **M11.1: the pilot holds.** Best static null, v2 at 96 x 96 on fresh images: spots 0.62, stripes 0.78, labyrinth 0.71 (pilot 0.63 / 0.78 /
+  0.71). New rules: 0.53-0.66, 0.72-0.75, 0.62-0.67. For stripes and labyrinths the null beats all five new rules, for spots it is level
+  with them. Binarised Gray-Scott (0.75 / 0.80 / 0.73) is only 0.02 above the null for stripes and labyrinths. The snapshot score
+  alone supports no claim about the quality of a rule.
+- **M11.2: only the aspect ratio really separates the new rules from the null** (1.64-1.73 against 2.03, Gray-Scott 1.08, Holm p 0.008; the null
+  is at 1.91 or more at all 20 settings). Area CV does not (0.44-0.67 against 0.59, p 0.14). On nearest-neighbour distance, peak
+  power and stripe width the null is MORE regular than the evolved rules.
+  The decision rule was badly written: "on the Gray-Scott side of the null" also says yes when Gray-Scott and the null almost coincide and
+  the rules lie far beyond both. That happened for stripes/width CV (rules 0.15-0.20, null 0.06, Gray-Scott 0.08) and labyrinth/peak power
+  (0.35-0.42, 0.66, 0.61). `table.md` keeps the literal "yes"; both are counted here as the null being more regular.
+  Pilot values: Gray-Scott area CV 0.07 and aspect 1.08 agree; area CV of new rules 0.44-0.67 (pilot 0.43-0.63) agrees; aspect ratios are
+  higher here (pilot 1.40-1.46 evolved, 1.6 null), same order. The pilot's definition is not known, so its values are not used.
+  Exploratory, not pre-registered: at the fill of the good new rules (about 0.3) the null has area CV 0.73-0.80, above all of them.
+- **M11.3:** pass all four: Gray-Scott 3/3 (seeded start; from noise 0.1 it forms in 6-25 % of the inits), first rules 14/15 (labyrinth 1 does
+  not keep), new rules 13/15 (spots 1: keeps, big; labyrinth 4: keeps), backprop 0/6. Of the three backprop rules that form spots, none keeps
+  them for 16 T. So persistence is common, not universal, among evolved rules, for CMA-ES as well as OpenAI-ES.
+- **M11.4: the pre-registered metric is flawed.** Taken literally, 2 of 5 new spot rules and most stripe rules "regrow" at 0.02 T (5 updates). The
+  images show unstructured speckle: the erased state is not a rest state of these rules, activity flashes everywhere, then dips. M5 used the
+  same activity metric. It also means that regrowth is not only invasion from the edges, as M5 assumed.
+  POST HOC correction (`m11_regrowth.py`): activity and the share of power near 11.5 px must both be back to 80 % and stay there.
+  Gray-Scott 0.20 / 0.10 / 0.15 T (spots / stripes / labyrinth); new rules 0.25 (4 of 5, seed 1 never) / 0.20-0.25 / 0.15-0.25 T. With lasting
+  activity alone, spots give 0.10 against 0.20-0.25 T, which is the pilot. The gap is real but small for spots.
+- **M11.5:** first against new rules, Holm over three targets: fitness v2 p = 0.048 / 0.024 / 0.048, score v2 0.032 / 0.024 / 0.032. The improvement
+  survives, barely. With ddof = 1 some SDs grow by 0.01 (new spots 0.53 +- 0.08). It is an improvement on a score a static image matches.
+- **Speed:** evolution costs the same per rule at any batch size (13.6 min per 64 x 600 run). Backprop gains from batching seeds: 6.8 min per
+  seed with 5 seeds at once against 19 min alone (3,000 steps).

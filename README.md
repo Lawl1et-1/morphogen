@@ -38,9 +38,11 @@ round, with the French flag, is in [hero.png](results/figures/hero.png).*
   | stripes | 0.89 | 0.78 | 0.70 ± 0.01 | 0.74 ± 0.01 |
   | labyrinth | 0.81 | 0.72 | 0.59 ± 0.03 | 0.65 ± 0.02 |
 
-- **Robust like Gray-Scott.** Erased windows regrow in a median 0.25 formation times, patterns recover
-  from strong noise, and they keep their statistics on 256 × 256 grids never seen in training (one weak
-  spot rule of the second round does not).
+- **Robust, but slower to regrow than Gray-Scott.** After an erased window, structure at the right wavelength is back to
+  80 % after 0.25 T in four of five spot rules (the fifth never settles), 0.20–0.25 T for stripes and 0.15–0.25 T for
+  labyrinths, against 0.20, 0.10 and 0.15 T for Gray-Scott ([table](results/m11_regrowth/table.md)). An earlier version
+  said "like Gray-Scott" because the first sample was taken at 0.25 T. Patterns also recover from strong noise, and they
+  keep their statistics on 256 × 256 grids never seen in training (one weak spot rule of the second round does not).
 - **The limit is not only the network.** Trained by gradient descent, the same network reached a higher spot
   fitness in its best run (0.64 against 0.57 for the best evolved rule), but only 1 of 3 seeds worked, most of the gain
   is smooth pigment, and that rule destroys its own pattern when left running. Evolved rules were more reliable
@@ -266,8 +268,8 @@ What the comparison shows:
 - **How much of the gap was the metric?** Against smooth Gray-Scott the first rules were 0.35 / 0.20 / 0.23
   behind (spots / stripes / labyrinth). Against binarised Gray-Scott they were 0.20 / 0.08 / 0.13 behind, and
   the new rules are 0.12 / 0.04 / 0.07 behind. The rest of the gap is real.
-- **Robustness.** For all three periodic patterns, the evolved rules match Gray-Scott on
-  regeneration: median t80 = 0.25 T, the first sampled time. Strong noise does not destroy them, and they
+- **Robustness.** The t80 column cannot separate the models: 0.25 T is the first sampled time. Finer sampling shows
+  that the evolved rules regrow more slowly than Gray-Scott (`experiments/m11_regrowth.py`). Strong noise does not destroy them, and they
   keep their statistics on grids 16× larger in area. The patterns are local, translation-invariant
   mechanisms, not memorised layouts. One exception: the weak new spot rule (seed 1) drops from 0.53 to 0.43
   on the 256² grid. One caveat: the regeneration GIFs (96² grid, 48-px hole) show the NCA healing visibly
@@ -611,7 +613,7 @@ compared with the seed-to-seed spread.
   scores both trivial solutions at exactly 0 (mutual information) mattered more than
   any optimiser setting.
 - **Regeneration comes almost for free for periodic patterns.** Rules evolved only to
-  *form* a pattern from noise also re-form it after damage, at a similar speed to
+  *form* a pattern from noise also re-form it after damage, somewhat more slowly than
   Gray-Scott when measured in formation times.
   The same is not true for the flag: a pattern that depends on global position needs a
   mechanism that stores position. 8 of the 10 evolved flag rules (both rounds) have none.

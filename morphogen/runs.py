@@ -144,7 +144,7 @@ def aggregate(cfg: dict, seeds, root: Path | None = None) -> dict:
         return {}
     f = np.array([s["test_fitness_mean"] for s in sums])
     agg = {"name": cfg["name"], "n_seeds": len(sums), "test_fitness_mean": float(f.mean()),
-           "test_fitness_std": float(f.std()), "per_seed": {s["seed"]: s["test_fitness_mean"] for s in sums},
+           "test_fitness_std": float(f.std(ddof=1)) if len(f) > 1 else 0.0, "per_seed": {s["seed"]: s["test_fitness_mean"] for s in sums},
            "wall_time_min_mean": float(np.mean([s["wall_time_s"] for s in sums]) / 60)}
     terms = sums[0]["test_terms"].keys()
     agg["terms_mean"] = {k: float(np.mean([s["test_terms"][k] for s in sums])) for k in terms}
