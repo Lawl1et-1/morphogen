@@ -526,3 +526,10 @@ The M14 baselines were started beside the last D seeds instead of after M13; the
 - Lasting does not follow flatness across the noise levels: at 3 % the rules are not flatter than without noise, yet 4 of 5 last; at 15 % they are flatter, yet 2 of 5 last.
   This does not support H1, but the counts are small and no test was registered. H1 stays **undecided**.
 - No further seeds are run. Every seed: `results/m13_noise/table.md`.
+
+### M14.2 follow-up: can the RD-constrained rule make spots at all? (written before it is run)
+
+Added after seeing seeds 0-3 of `spots_rd_b600` (test fitness v3 0.19-0.21, searches flat from about generation 300), so exploratory. A low score can mean that the rule
+type cannot make spots, or that the search does not find them. Test: 1,024 random members of a hand-built activator-inhibitor family that is an exact subset of
+the searched network; the best one on 2 starts is scored on 16 fresh starts. If its test fitness v3 is above the best searched seed, the failure is one of the
+search and not of the rule type. If not, nothing is concluded (the family is small). One run, ranges fixed in `m14_rd_capacity.py`.
