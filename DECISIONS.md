@@ -538,3 +538,14 @@ search and not of the rule type. If not, nothing is concluded (the family is sma
 members exceed 0.206. By the rule above, the low score of `spots_rd_b600` is a failure of the **search** (OpenAI-ES, these settings, this parametrisation), not a
 limit of the rule type. It must not be reported as "reaction-diffusion rules cannot do it". The hand-built family contains prior knowledge, so this is
 not a fair comparison of methods. Saved in `results/m14_baselines/rd_capacity.json`.
+
+### M14 results (2026-12-30)
+
+- **M14.1** Swift-Hohenberg, spots: v2 0.873-0.902, v3 0.897-0.928, binarised 0.706-0.719 over 6 settings. Labyrinth with g = 0: v2 0.10 / 0.23 / 0.42, classified as stripes.
+- **M14.4** Optimised Gray-Scott, seeds 0-4: v2 0.829, 0.866, 0.896, 0.864, 0.897. Not above the preset (0.90).
+- **M14.3** Without Sobel inputs, test fitness v3 0.524, 0.541, 0.548, 0.528, 0.524 against 0.566, 0.376, 0.566, 0.557, 0.561: difference +0.008, 95 % Welch interval
+  [-0.095, 0.111], exact permutation p = 1.0. No difference shown. 5/5 form and last to 64 T.
+- **M14.2** RD-constrained, 0.191, 0.192, 0.206, 0.204, 0.223: difference -0.322 [-0.425, -0.219], p = 0.008. The hypothesis is **false** for this search. 1/5 form (seed 4),
+  0/5 last to 16 T. The hand-built rule (0.451) is also above seed 4, so the conclusion of the follow-up stands.
+- The interval method (Welch) was not named in the plan; it was chosen when the comparison was written, after the training scores were known.
+- GPU time after Gate 1: about 11 h by wall clock (limit 12).

@@ -53,9 +53,11 @@ rules score 0.63 / 0.74 / 0.66. The evidence is in the dynamics: 13 of 15 evolve
 16 T, re-form it after damage and work on larger grids. A static image cannot form or re-form anything.
 
 **4. Classical models still make more regular patterns.** Gray-Scott scores 0.90 on spots, and the Swift-Hohenberg equation,
-with no training, 0.87–0.90. <!-- M14 -->
+with no training, 0.87–0.90. Among evolved rules, those without gradient inputs do as well as the full network (test fitness difference
++0.008, 95 % interval −0.10 to +0.11) and 5 of 5 last. Rules limited to reaction plus diffusion score far lower when evolved
+(0.19–0.22 against 0.38–0.57), but a hand-built one reaches 0.45: the search fails there, not the rule type.
 
-Everything else, including the first round, the ablations, the French flag and what the evolved rules compute, is in
+All tables, negative results and open questions of this study are in [docs/final_report.md](docs/final_report.md). Everything else, including the first round, the ablations, the French flag and what the evolved rules compute, is in
 [docs/results.md](docs/results.md).
 
 ## Limitations

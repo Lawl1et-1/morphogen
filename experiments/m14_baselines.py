@@ -120,9 +120,44 @@ def run_rules():
             print(name, s, f"{r['test_fitness_mean']:.3f}", flush=True)
 
 
+
+@torch.no_grad()
+def run_compare(ref="spots_b600", n=16, seed=77):
+    """Registered comparison: exact two-sided permutation test on test fitness v3, with the Welch 95 % interval
+    of the difference. Also v2, v3 and binarised scores at 1 T on fresh starts, for every seed."""
+    from itertools import combinations
+
+    from scipy import stats
+
+    from morphogen.runs import load_run
+    res = {}
+    for name in (ref, "spots_nosobel_b600", "spots_rd_b600"):
+        rows = []
+        for s in range(5):
+            p = RESULTS / "runs" / name / f"seed{s}"
+            _, nca, _, th = load_run(p, get_device())
+            g = torch.Generator(device=nca.device).manual_seed(seed)
+            x, _ = nca.rollout(torch.as_tensor(th, device=nca.device)[None], nca.init_state(1, n, 64, generator=g), 256, generator=g)
+            rows.append({"test_fitness_v3": load_json(p / "summary.json")["test_fitness_mean"], **summary(nca.visible(x)[0], "spots")})
+        res[name] = {"seeds": rows}
+    a = np.array([r["test_fitness_v3"] for r in res[ref]["seeds"]])
+    for name in list(res)[1:]:
+        b = np.array([r["test_fitness_v3"] for r in res[name]["seeds"]])
+        z, d = np.concatenate([a, b]), b.mean() - a.mean()
+        perm = [z[list(i)].mean() - np.delete(z, list(i)).mean() for i in combinations(range(len(z)), len(b))]
+        ci = stats.ttest_ind(b, a, equal_var=False).confidence_interval()
+        res[name] |= {"difference": float(d), "ci95": [float(ci.low), float(ci.high)],
+                      "p_permutation": float(np.mean(np.abs(perm) >= abs(d) - 1e-12))}
+    save_json(res, OUT / "rules_comparison.json")
+    for k, v in res.items():
+        print(k, {q: v[q] for q in v if q != "seeds"})
+        for s, r in enumerate(v["seeds"]):
+            print("  ", s, {q: round(u, 3) if isinstance(u, float) else u for q, u in r.items()})
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("what", nargs="+", choices=("sh", "rules", "gs"))
+    ap.add_argument("what", nargs="+", choices=("sh", "rules", "gs", "compare"))
     seed_everything(0)
     for w in ap.parse_args().what:
-        {"sh": run_sh, "rules": run_rules, "gs": run_gs}[w]()
+        {"sh": run_sh, "rules": run_rules, "gs": run_gs, "compare": run_compare}[w]()

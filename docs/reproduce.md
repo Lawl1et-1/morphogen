@@ -77,7 +77,7 @@ These stages take hours on a GPU except where noted. Each one skips finished wor
 .venv\Scripts\python experiments\m12_checks.py                    # checks on both
 .venv\Scripts\python experiments\m13_run.py                       # trains every condition, then measures it
 .venv\Scripts\python experiments\m13_analyse.py                   # tables, tests and the H1 verdict (seconds)
-.venv\Scripts\python experiments\m14_baselines.py sh gs rules     # baselines on spots
+.venv\Scripts\python experiments\m14_baselines.py sh gs rules compare   # baselines on spots
 .venv\Scripts\python experiments\m15_collapse.py                  # how a pattern collapses
 .venv\Scripts\python experiments\m13_figure.py                    # main figure (about 1 min)
 .venv\Scripts\python experiments\rebuild_figures.py               # figures, no training, into results/rebuilt/

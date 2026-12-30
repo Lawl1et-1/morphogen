@@ -54,7 +54,9 @@ property of training by gradients.
 
 **Snapshot scores are not enough.** Filtered and thresholded noise, with no dynamics at all, scores 0.62 on spots, as much as
 the evolved rules (0.63). Forming, keeping and re-forming a pattern has to be tested directly; 13 of 15 evolved rules for spots, stripes
-and labyrinths pass all of these tests. Classical models remain more regular: Gray-Scott scores 0.90 and Swift-Hohenberg 0.87–0.90.
+and labyrinths pass all of these tests. Classical models remain more regular: Gray-Scott scores 0.90 and Swift-Hohenberg 0.87–0.90. The
+evolved rules do not need directional inputs: without the two gradient filters, 5 of 5 lasted at a similar fitness (difference +0.008, 95 %
+interval −0.10 to +0.11).
 
 ## Limits
 

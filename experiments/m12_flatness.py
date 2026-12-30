@@ -32,12 +32,13 @@ T = 256
 
 
 def load(runs, dev):
-    keys, th, nca = [], [], None
+    keys, th, nca, kinds = [], [], None, set()
     for run in runs:
         for p in sorted((RESULTS / "runs" / run).glob("seed[0-9]*"), key=lambda q: int(q.name[4:])):
             if (p / "summary.json").exists():
                 cfg, nca, _, theta = load_run(p, dev)
-                assert len(theta) == 656 and nca.cfg.fire_rate == 0.5 and cfg["task"]["target"] == "spots", p
+                kinds.add((nca.cfg.kind, nca.cfg.hidden))
+                assert len(kinds) == 1 and nca.cfg.fire_rate == 0.5 and cfg["task"]["target"] == "spots", p
                 keys.append(f"{run}/{p.name[4:]}")
                 th.append(theta)
     return keys, torch.as_tensor(np.stack(th), dtype=torch.float32, device=dev), nca

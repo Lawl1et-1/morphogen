@@ -1,0 +1,25 @@
+{
+  "name": "spots_nosobel_b600",
+  "seed": 0,
+  "algo": "openai_es",
+  "n_params": 650,
+  "selection_fitness": 0.5374363660812378,
+  "selected_at_gen": 309,
+  "test_fitness_mean": 0.5237926244735718,
+  "test_fitness_std": 0.017009494826197624,
+  "test_terms": {
+    "spec": 0.6751694083213806,
+    "bimodality": 0.9682034254074097,
+    "contrast_gate": 1.0,
+    "iso": 0.9093157052993774,
+    "topo": 0.9680817127227783,
+    "fill": 1.0,
+    "shape": 0.9557020664215088,
+    "stability": 0.7139973044395447,
+    "alive": 0.9392910003662109,
+    "score_T": 0.6542336940765381,
+    "score_T2": 0.6919265985488892
+  },
+  "wall_time_s": 1003.9304285049438,
+  "evaluations": 38400
+}
