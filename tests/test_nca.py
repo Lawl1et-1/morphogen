@@ -35,10 +35,15 @@ def test_population_batching_matches_individual_runs():
     nca = NCA(NCAConfig(fire_rate=1.0))
     th = 0.3 * torch.randn(3, nca.n_params, generator=torch.Generator().manual_seed(0))
     s0 = nca.init_state(3, 2, 12, generator=torch.Generator().manual_seed(1))
-    s_all, _ = nca.rollout(th, s0, 10)
-    for i in range(3):
-        s_i, _ = nca.rollout(th[i:i + 1], s0[i:i + 1], 10)
-        assert torch.allclose(s_all[i:i + 1], s_i, atol=1e-5)
+    # One step at a time from the same state: with these large random weights a 1e-7 rounding difference
+    # grows about 10,000-fold in 10 steps, so whole rollouts differ between CPUs.
+    s = s0
+    for _ in range(10):
+        s_all, _ = nca.rollout(th, s, 1)
+        for i in range(3):
+            s_i, _ = nca.rollout(th[i:i + 1], s[i:i + 1], 1)
+            assert torch.allclose(s_all[i:i + 1], s_i, atol=1e-5)
+        s = s_all
 
 
 def test_update_is_translation_equivariant_on_torus():

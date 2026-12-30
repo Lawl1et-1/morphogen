@@ -7,7 +7,7 @@ import numpy as np
 import torch
 
 from .evolution import EvoConfig, evolve
-from .nca import NCA, NCAConfig
+from .nca import NCA, RDNCA, NCAConfig
 from .tasks import Task, TaskConfig
 from .utils import RESULTS, get_device, load_json, save_json, seed_everything
 from .viz import hstack_frames, label_frame, labels_to_rgb, montage, save_gif, to_rgb, upscale
@@ -15,7 +15,8 @@ from .viz import hstack_frames, label_frame, labels_to_rgb, montage, save_gif, t
 
 def build(cfg: dict, device=None):
     dev = device or get_device(None if cfg.get("device", "auto") == "auto" else cfg["device"])
-    nca = NCA(NCAConfig.from_dict(cfg["nca"]), dev)
+    ncfg = NCAConfig.from_dict(cfg["nca"])
+    nca = (RDNCA if ncfg.kind == "rd" else NCA)(ncfg, dev)
     task = Task(TaskConfig.from_dict(cfg["task"]), nca)
     return nca, task
 
@@ -144,7 +145,7 @@ def aggregate(cfg: dict, seeds, root: Path | None = None) -> dict:
         return {}
     f = np.array([s["test_fitness_mean"] for s in sums])
     agg = {"name": cfg["name"], "n_seeds": len(sums), "test_fitness_mean": float(f.mean()),
-           "test_fitness_std": float(f.std()), "per_seed": {s["seed"]: s["test_fitness_mean"] for s in sums},
+           "test_fitness_std": float(f.std(ddof=1)) if len(f) > 1 else 0.0, "per_seed": {s["seed"]: s["test_fitness_mean"] for s in sums},
            "wall_time_min_mean": float(np.mean([s["wall_time_s"] for s in sums]) / 60)}
     terms = sums[0]["test_terms"].keys()
     agg["terms_mean"] = {k: float(np.mean([s["test_terms"][k] for s in sums])) for k in terms}

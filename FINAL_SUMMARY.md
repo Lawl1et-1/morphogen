@@ -1,5 +1,7 @@
 # FINAL SUMMARY: MORPHOGEN
 
+> Written before the persistence study. For current claims, including those since removed, see [docs/final_report.md](docs/final_report.md).
+
 ## What was built
 
 - **Model.** A batched neural cellular automaton in PyTorch: 8 channels per cell; fixed

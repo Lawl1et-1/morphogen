@@ -1,0 +1,19 @@
+[0.75 h] backprop_spots seeds 5 form spots: [1, 4] and keep them to 16 T: []
+[0.84 h] tuning E {'lrs': [0.001, 0.002, 0.004, 0.008], 'selection_fitness': [0.2706368565559387, 0.444760799407959, 0.19807712733745575, 0.3501065969467163], 'chosen': 0.002}
+[3.08 h] backprop_pool seeds 5 form spots: [0, 1, 2, 3, 4] and keep them to 16 T: [0, 2, 3, 4]
+[3.21 h] tuning F {'lrs': [0.001, 0.002, 0.004, 0.008], 'selection_fitness': [0.1453634798526764, 0.21335700154304504, 0.47295689582824707, 0.26980334520339966], 'chosen': 0.004}
+[4.54 h] backprop_noise08 seeds 5 form spots: [0, 1, 2, 3, 4] and keep them to 16 T: [0, 1, 2, 4]
+[5.76 h] backprop_spots seeds 10 form spots: [1, 4, 5, 7, 8, 9] and keep them to 16 T: [5, 7, 9]
+[5.76 h] spots_oes_s001 0 test fitness 0.347, 25 min
+[5.76 h] spots_oes_s001 1 test fitness 0.527, 25 min
+[5.76 h] spots_oes_s001 2 test fitness 0.496, 74 min
+[5.76 h] spots_oes_s001 3 test fitness 0.482, 27 min
+[5.76 h] spots_oes_s001 4 test fitness 0.428, 29 min
+[5.78 h] spots_oes_s001 seeds 5 form spots: [0, 1, 2, 3, 4] and keep them to 16 T: [1, 2, 3, 4]
+[5.78 h] spots_cma_b600 0 test fitness 0.497, 29 min
+[5.78 h] spots_cma_b600 1 test fitness 0.476, 27 min
+[5.78 h] spots_cma_b600 2 test fitness 0.500, 27 min
+[5.78 h] spots_cma_b600 3 test fitness 0.487, 27 min
+[5.78 h] spots_cma_b600 4 test fitness 0.418, 27 min
+[5.80 h] spots_cma_b600 seeds 5 form spots: [0, 1, 2, 3, 4] and keep them to 16 T: [0, 1, 2, 3, 4]
+[5.92 h] all done

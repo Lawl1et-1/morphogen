@@ -1,0 +1,25 @@
+{
+  "name": "spots_cma_b600",
+  "seed": 2,
+  "algo": "cmaes",
+  "n_params": 656,
+  "selection_fitness": 0.5109089612960815,
+  "selected_at_gen": 429,
+  "test_fitness_mean": 0.5004351139068604,
+  "test_fitness_std": 0.016577711328864098,
+  "test_terms": {
+    "spec": 0.6309018731117249,
+    "bimodality": 0.9889633059501648,
+    "contrast_gate": 1.0,
+    "iso": 0.9119547605514526,
+    "topo": 0.9253135323524475,
+    "fill": 1.0,
+    "shape": 0.9351426362991333,
+    "stability": 0.8434882164001465,
+    "alive": 0.90118408203125,
+    "score_T": 0.6023283004760742,
+    "score_T2": 0.6234797835350037
+  },
+  "wall_time_s": 1604.0985431671143,
+  "evaluations": 38400
+}

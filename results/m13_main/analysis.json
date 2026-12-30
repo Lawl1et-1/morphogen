@@ -1,0 +1,357 @@
+{
+  "within, all methods, flatness 8 % vs drift": {
+    "rho": -0.1445,
+    "p": 0.4778,
+    "groups": 6,
+    "per_group": [
+      -0.2571,
+      0.0,
+      0.7182,
+      0.6,
+      -0.9,
+      -1.0
+    ]
+  },
+  "within, all methods, flatness 8 % vs drift, score at 1 T partialled out": {
+    "rho": -0.436,
+    "p": 0.0282,
+    "groups": 6,
+    "per_group": [
+      -0.393,
+      -0.9011,
+      0.6664,
+      -0.0964,
+      -0.9027,
+      -1.0
+    ]
+  },
+  "within, all methods, flatness 8 % vs retention16": {
+    "rho": -0.208,
+    "p": 0.3005,
+    "groups": 6,
+    "per_group": [
+      -0.4286,
+      -0.5,
+      -0.5643,
+      -0.3,
+      0.3,
+      0.3
+    ]
+  },
+  "within, all methods, flatness 8 % vs retention16, score at 1 T partialled out": {
+    "rho": 0.042,
+    "p": 0.8389,
+    "groups": 6,
+    "per_group": [
+      -0.3595,
+      0.1147,
+      -0.4672,
+      0.1502,
+      0.6288,
+      0.2851
+    ]
+  },
+  "within, all methods, bimodality vs drift": {
+    "rho": -0.4057,
+    "p": 0.0415,
+    "groups": 6,
+    "per_group": [
+      0.3714,
+      -0.3,
+      -0.6,
+      -1.0,
+      -0.1,
+      -1.0
+    ]
+  },
+  "within, all methods, clamped vs drift": {
+    "rho": -0.1027,
+    "p": 0.6165,
+    "groups": 6,
+    "per_group": [
+      -0.3479,
+      -0.7071,
+      -0.6,
+      0.9,
+      -0.2,
+      0.4
+    ]
+  },
+  "within, all methods, weight_rms vs drift": {
+    "rho": -0.1131,
+    "p": 0.5855,
+    "groups": 6,
+    "per_group": [
+      -0.0857,
+      -0.4,
+      0.8,
+      -0.1,
+      -0.1,
+      -0.8
+    ]
+  },
+  "within, evolution only, flatness 8 % vs drift": {
+    "rho": -0.4333,
+    "p": 0.1551,
+    "groups": 3,
+    "per_group": [
+      0.6,
+      -0.9,
+      -1.0
+    ]
+  },
+  "within, evolution only, flatness 8 % vs drift, score at 1 T partialled out": {
+    "rho": -0.6663,
+    "p": 0.0167,
+    "groups": 3,
+    "per_group": [
+      -0.0964,
+      -0.9027,
+      -1.0
+    ]
+  },
+  "within, evolution only, flatness 8 % vs retention16": {
+    "rho": 0.1,
+    "p": 0.7805,
+    "groups": 3,
+    "per_group": [
+      -0.3,
+      0.3,
+      0.3
+    ]
+  },
+  "within, evolution only, flatness 8 % vs retention16, score at 1 T partialled out": {
+    "rho": 0.3547,
+    "p": 0.2328,
+    "groups": 3,
+    "per_group": [
+      0.1502,
+      0.6288,
+      0.2851
+    ]
+  },
+  "within, evolution only, bimodality vs drift": {
+    "rho": -0.7,
+    "p": 0.013,
+    "groups": 3,
+    "per_group": [
+      -1.0,
+      -0.1,
+      -1.0
+    ]
+  },
+  "within, evolution only, clamped vs drift": {
+    "rho": 0.3667,
+    "p": 0.2328,
+    "groups": 3,
+    "per_group": [
+      0.9,
+      -0.2,
+      0.4
+    ]
+  },
+  "within, evolution only, weight_rms vs drift": {
+    "rho": -0.3333,
+    "p": 0.289,
+    "groups": 3,
+    "per_group": [
+      -0.1,
+      -0.1,
+      -0.8
+    ]
+  },
+  "within, backprop only, flatness 8 % vs drift": {
+    "rho": 0.1221,
+    "p": 0.6733,
+    "groups": 3,
+    "per_group": [
+      -0.2571,
+      0.0,
+      0.7182
+    ]
+  },
+  "within, backprop only, flatness 8 % vs drift, score at 1 T partialled out": {
+    "rho": -0.2234,
+    "p": 0.4332,
+    "groups": 3,
+    "per_group": [
+      -0.393,
+      -0.9011,
+      0.6664
+    ]
+  },
+  "within, backprop only, flatness 8 % vs retention16": {
+    "rho": -0.4923,
+    "p": 0.0753,
+    "groups": 3,
+    "per_group": [
+      -0.4286,
+      -0.5,
+      -0.5643
+    ]
+  },
+  "within, backprop only, flatness 8 % vs retention16, score at 1 T partialled out": {
+    "rho": -0.2467,
+    "p": 0.3865,
+    "groups": 3,
+    "per_group": [
+      -0.3595,
+      0.1147,
+      -0.4672
+    ]
+  },
+  "within, backprop only, bimodality vs drift": {
+    "rho": -0.1341,
+    "p": 0.6421,
+    "groups": 3,
+    "per_group": [
+      0.3714,
+      -0.3,
+      -0.6
+    ]
+  },
+  "within, backprop only, clamped vs drift": {
+    "rho": -0.536,
+    "p": 0.052,
+    "groups": 3,
+    "per_group": [
+      -0.3479,
+      -0.7071,
+      -0.6
+    ]
+  },
+  "within, backprop only, weight_rms vs drift": {
+    "rho": 0.0901,
+    "p": 0.7597,
+    "groups": 3,
+    "per_group": [
+      -0.0857,
+      -0.4,
+      0.8
+    ]
+  },
+  "pooled (not evidence by itself), flatness 8 % vs drift": {
+    "rho": -0.2694,
+    "p": 0.1466,
+    "groups": 1,
+    "per_group": [
+      -0.2694
+    ]
+  },
+  "E backprop + pool vs D": {
+    "keeps": [
+      4,
+      5
+    ],
+    "keeps_D": [
+      3,
+      10
+    ],
+    "fisher_p": 0.1189,
+    "flatter_p_one_sided_all_seeds": 0.9977,
+    "flatter_p_one_sided_forming": 0.9848,
+    "median_flatness_forming": [
+      0.6146,
+      0.9095
+    ]
+  },
+  "F backprop + 8 % weight noise vs D": {
+    "keeps": [
+      4,
+      5
+    ],
+    "keeps_D": [
+      3,
+      10
+    ],
+    "fisher_p": 0.1189,
+    "flatter_p_one_sided_all_seeds": 0.0003,
+    "flatter_p_one_sided_forming": 0.0022,
+    "median_flatness_forming": [
+      0.9918,
+      0.9095
+    ]
+  },
+  "B OpenAI-ES 0.01 vs D": {
+    "keeps": [
+      4,
+      5
+    ],
+    "keeps_D": [
+      3,
+      10
+    ],
+    "fisher_p": 0.1189,
+    "flatter_p_one_sided_all_seeds": 0.7433,
+    "flatter_p_one_sided_forming": 0.2143,
+    "median_flatness_forming": [
+      0.9389,
+      0.9095
+    ]
+  },
+  "C CMA-ES vs D": {
+    "keeps": [
+      5,
+      5
+    ],
+    "keeps_D": [
+      3,
+      10
+    ],
+    "fisher_p": 0.0256,
+    "flatter_p_one_sided_all_seeds": 0.5704,
+    "flatter_p_one_sided_forming": 0.0628,
+    "median_flatness_forming": [
+      0.9465,
+      0.9095
+    ]
+  },
+  "A OpenAI-ES 0.05 vs D": {
+    "keeps": [
+      4,
+      5
+    ],
+    "keeps_D": [
+      3,
+      10
+    ],
+    "fisher_p": 0.1189,
+    "flatter_p_one_sided_all_seeds": 0.1272,
+    "flatter_p_one_sided_forming": 0.0043,
+    "median_flatness_forming": [
+      0.9725,
+      0.9095
+    ]
+  },
+  "H1": "undecided",
+  "H1 parts": {
+    "F flatter than D": true,
+    "F keeps more often": true,
+    "significant": false,
+    "within-method relation": false
+  },
+  "retention CI, forming, D backprop": [
+    0.5517,
+    0.9526
+  ],
+  "retention CI, forming, E backprop + pool": [
+    0.9918,
+    1.0567
+  ],
+  "retention CI, forming, F backprop + 8 % weight noise": [
+    0.8502,
+    0.9995
+  ],
+  "retention CI, forming, B OpenAI-ES 0.01": [
+    0.7351,
+    1.116
+  ],
+  "retention CI, forming, C CMA-ES": [
+    1.0864,
+    1.1387
+  ],
+  "retention CI, forming, A OpenAI-ES 0.05": [
+    0.953,
+    1.0429
+  ]
+}

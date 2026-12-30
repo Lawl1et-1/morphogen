@@ -71,6 +71,7 @@ class NCAConfig:
     source_channel: int | None = None  # fixed channel = 1 on the left column (French flag)
     visible: list[int] = field(default_factory=lambda: [0])
     init_noise: float = 0.1         # std of the random initial state
+    kind: str = "full"              # 'full'; 'nosobel' = identity + Laplacian inputs only (M14)
 
     @classmethod
     def from_dict(cls, d: dict | None) -> "NCAConfig":
@@ -87,6 +88,8 @@ class NCA:
         self.device = torch.device(device)
         C = cfg.channels
         self.filters = make_filters(cfg.neighbourhood).to(self.device)  # (nf, k, k)
+        if cfg.kind == "nosobel":
+            self.filters = self.filters[[0, 3]]
         self.n_filters = self.filters.shape[0]
         self.n_features = C * self.n_filters
         self.shapes = {
@@ -248,3 +251,31 @@ class NCA:
         """Soft cell identity: softmax over the visible channels / tau, (..., K, H, W).
         Used by the flag fitness so that small rule changes change the score."""
         return torch.softmax(s[..., self.cfg.visible, :, :] / tau, dim=-3)
+
+
+class RDNCA(NCA):
+    """Reaction-diffusion rule: ds = g(s) + D lap(s), g a small MLP, one diffusion constant per
+    channel in (0, 0.5) (explicit stability limit of the 9-point Laplacian). Same clamp, random
+    update mask and readout as NCA (M14)."""
+
+    def __init__(self, cfg: NCAConfig, device="cpu"):
+        super().__init__(cfg, device)
+        C, Hd = cfg.channels, cfg.hidden
+        self.shapes = {"W1": (C, Hd), "b1": (Hd,), "W2": (Hd, C), "D": (C,)}
+        self.n_params = int(sum(np.prod(s) for s in self.shapes.values()))
+
+    def prepare(self, theta) -> dict:
+        w = self.unpack(theta)
+        P, C, Hd = w["W1"].shape
+        D = 0.5 * torch.sigmoid(5 * w["D"])
+        return {"P": P, "k1": w["W1"].permute(0, 2, 1).reshape(P * Hd, C, 1, 1).contiguous(),
+                "b1": w["b1"].reshape(P * Hd).contiguous(),
+                "k2": w["W2"].permute(0, 2, 1).reshape(P * C, Hd, 1, 1).contiguous(),
+                "lap": (D.reshape(P * C, 1, 1, 1) * self.filters[3]).contiguous()}
+
+    def _increment(self, z, prep):
+        h = torch.tanh(Fnn.conv2d(z, prep["k1"], prep["b1"], groups=prep["P"]))
+        return Fnn.conv2d(h, prep["k2"], groups=prep["P"]) + Fnn.conv2d(self._pad(z), prep["lap"], groups=z.shape[1])
+
+    def perceive(self, s):
+        raise NotImplementedError("the explicit path exists only for the full rule")

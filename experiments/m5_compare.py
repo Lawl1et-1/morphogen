@@ -24,6 +24,7 @@ from morphogen.analysis import (EvalSpec, GSModel, NCAModel, WolpertModel, damag
                                 formed, long_run_test, normalised_radial_spectrum,
                                 perturb_test, score_images, spectrum_similarity)
 from morphogen.runs import load_run
+from morphogen.stats import sd
 from morphogen.utils import RESULTS, get_device, load_json, seed_everything, update_json
 from morphogen.viz import (hstack_frames, label_frame, labels_to_rgb, montage, save_gif, to_rgb,
                            upscale)
@@ -172,7 +173,7 @@ def main():
 
 def _ms(vals):
     v = np.array(vals, float)
-    return f"{v.mean():.2f} ± {v.std():.2f}"
+    return f"{v.mean():.2f} ± {sd(v):.2f}"
 
 
 def _t80(v):

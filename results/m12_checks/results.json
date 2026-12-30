@@ -1,0 +1,506 @@
+{
+  "regrowth": {
+    "spots/first/0": {
+      "t80": 1.0,
+      "ci": [
+        0.5,
+        Infinity
+      ],
+      "hole": 1.0,
+      "from_empty": 0.5,
+      "ratio": 2.0
+    },
+    "spots/first/1": {
+      "t80": 1.0,
+      "ci": [
+        0.5,
+        Infinity
+      ],
+      "hole": 1.0,
+      "from_empty": 1.0,
+      "ratio": 1.0
+    },
+    "spots/first/2": {
+      "t80": 0.225,
+      "ci": [
+        0.175,
+        0.5
+      ],
+      "hole": 0.225,
+      "from_empty": 0.175,
+      "ratio": 1.286
+    },
+    "spots/first/3": {
+      "t80": 0.175,
+      "ci": [
+        0.125,
+        0.225
+      ],
+      "hole": 0.175,
+      "from_empty": 0.175,
+      "ratio": 1.0
+    },
+    "spots/first/4": {
+      "t80": 0.35,
+      "ci": [
+        0.275,
+        0.35
+      ],
+      "hole": 0.35,
+      "from_empty": 0.35,
+      "ratio": 1.0
+    },
+    "spots/new/0": {
+      "t80": 0.275,
+      "ci": [
+        0.25,
+        0.275
+      ],
+      "hole": 0.275,
+      "from_empty": 0.275,
+      "ratio": 1.0
+    },
+    "spots/new/1": {
+      "t80": 0.225,
+      "ci": [
+        0.225,
+        Infinity
+      ],
+      "hole": 0.2,
+      "from_empty": 0.2,
+      "ratio": 1.0
+    },
+    "spots/new/2": {
+      "t80": 0.275,
+      "ci": [
+        0.25,
+        0.275
+      ],
+      "hole": 0.275,
+      "from_empty": 0.25,
+      "ratio": 1.1
+    },
+    "spots/new/3": {
+      "t80": 0.225,
+      "ci": [
+        0.225,
+        0.25
+      ],
+      "hole": 0.225,
+      "from_empty": 0.225,
+      "ratio": 1.0
+    },
+    "spots/new/4": {
+      "t80": 0.2,
+      "ci": [
+        0.175,
+        0.225
+      ],
+      "hole": 0.2,
+      "from_empty": 0.225,
+      "ratio": 0.889
+    },
+    "spots/backprop/0": {
+      "t80": 0.5,
+      "ci": [
+        0.275,
+        1.0
+      ],
+      "hole": 0.5,
+      "from_empty": 0.5,
+      "ratio": 1.0
+    },
+    "spots/backprop/1": {
+      "t80": 0.5,
+      "ci": [
+        0.5,
+        0.5
+      ],
+      "hole": 0.35,
+      "from_empty": 1.0,
+      "ratio": 0.35
+    },
+    "spots/backprop/2": {
+      "t80": 0.2,
+      "ci": [
+        0.2,
+        1.0
+      ],
+      "hole": 0.2,
+      "from_empty": 0.2,
+      "ratio": 1.0
+    },
+    "spots/backprop+recovery/0": {
+      "t80": 0.35,
+      "ci": [
+        0.225,
+        0.5
+      ],
+      "hole": 0.35,
+      "from_empty": 0.225,
+      "ratio": 1.556
+    },
+    "spots/backprop+recovery/1": {
+      "t80": 0.35,
+      "ci": [
+        0.35,
+        0.35
+      ],
+      "hole": 0.3,
+      "from_empty": 1.0,
+      "ratio": 0.3
+    },
+    "spots/backprop+recovery/2": {
+      "t80": 0.175,
+      "ci": [
+        0.175,
+        0.175
+      ],
+      "hole": 0.175,
+      "from_empty": 0.3,
+      "ratio": 0.583
+    },
+    "stripes/first/0": {
+      "t80": 0.25,
+      "ci": [
+        0.2,
+        0.275
+      ],
+      "hole": 0.25,
+      "from_empty": 0.25,
+      "ratio": 1.0
+    },
+    "stripes/first/1": {
+      "t80": 0.2,
+      "ci": [
+        0.175,
+        0.225
+      ],
+      "hole": 0.2,
+      "from_empty": 0.2,
+      "ratio": 1.0
+    },
+    "stripes/first/2": {
+      "t80": 0.2,
+      "ci": [
+        0.175,
+        0.25
+      ],
+      "hole": 0.2,
+      "from_empty": 0.2,
+      "ratio": 1.0
+    },
+    "stripes/first/3": {
+      "t80": 0.3,
+      "ci": [
+        0.25,
+        0.35
+      ],
+      "hole": 0.3,
+      "from_empty": 0.275,
+      "ratio": 1.091
+    },
+    "stripes/first/4": {
+      "t80": 0.25,
+      "ci": [
+        0.225,
+        0.275
+      ],
+      "hole": 0.25,
+      "from_empty": 0.25,
+      "ratio": 1.0
+    },
+    "stripes/new/0": {
+      "t80": 0.225,
+      "ci": [
+        0.2,
+        0.225
+      ],
+      "hole": 0.225,
+      "from_empty": 0.225,
+      "ratio": 1.0
+    },
+    "stripes/new/1": {
+      "t80": 0.175,
+      "ci": [
+        0.175,
+        0.225
+      ],
+      "hole": 0.175,
+      "from_empty": 0.2,
+      "ratio": 0.875
+    },
+    "stripes/new/2": {
+      "t80": 0.2,
+      "ci": [
+        0.175,
+        0.2
+      ],
+      "hole": 0.2,
+      "from_empty": 0.225,
+      "ratio": 0.889
+    },
+    "stripes/new/3": {
+      "t80": 0.175,
+      "ci": [
+        0.175,
+        0.225
+      ],
+      "hole": 0.175,
+      "from_empty": 0.175,
+      "ratio": 1.0
+    },
+    "stripes/new/4": {
+      "t80": 0.175,
+      "ci": [
+        0.15,
+        0.2
+      ],
+      "hole": 0.175,
+      "from_empty": 0.2,
+      "ratio": 0.875
+    },
+    "labyrinth/first/0": {
+      "t80": 0.275,
+      "ci": [
+        0.25,
+        0.35
+      ],
+      "hole": 0.275,
+      "from_empty": 0.275,
+      "ratio": 1.0
+    },
+    "labyrinth/first/1": {
+      "t80": 0.2,
+      "ci": [
+        0.175,
+        0.25
+      ],
+      "hole": 0.2,
+      "from_empty": 0.225,
+      "ratio": 0.889
+    },
+    "labyrinth/first/2": {
+      "t80": 0.5,
+      "ci": [
+        0.35,
+        0.5
+      ],
+      "hole": 0.225,
+      "from_empty": 0.175,
+      "ratio": 1.286
+    },
+    "labyrinth/first/3": {
+      "t80": 0.2,
+      "ci": [
+        0.15,
+        0.3
+      ],
+      "hole": 0.2,
+      "from_empty": 0.2,
+      "ratio": 1.0
+    },
+    "labyrinth/first/4": {
+      "t80": 0.225,
+      "ci": [
+        0.2,
+        0.25
+      ],
+      "hole": 0.225,
+      "from_empty": 0.225,
+      "ratio": 1.0
+    },
+    "labyrinth/new/0": {
+      "t80": 0.15,
+      "ci": [
+        0.125,
+        0.175
+      ],
+      "hole": 0.15,
+      "from_empty": 0.175,
+      "ratio": 0.857
+    },
+    "labyrinth/new/1": {
+      "t80": 0.225,
+      "ci": [
+        0.225,
+        0.225
+      ],
+      "hole": 0.2,
+      "from_empty": 0.2,
+      "ratio": 1.0
+    },
+    "labyrinth/new/2": {
+      "t80": 0.15,
+      "ci": [
+        0.125,
+        0.15
+      ],
+      "hole": 0.15,
+      "from_empty": 0.15,
+      "ratio": 1.0
+    },
+    "labyrinth/new/3": {
+      "t80": 0.15,
+      "ci": [
+        0.125,
+        0.175
+      ],
+      "hole": 0.15,
+      "from_empty": 0.15,
+      "ratio": 1.0
+    },
+    "labyrinth/new/4": {
+      "t80": 0.25,
+      "ci": [
+        0.225,
+        0.275
+      ],
+      "hole": 0.25,
+      "from_empty": 0.275,
+      "ratio": 0.909
+    },
+    "spots/Gray-Scott/0": {
+      "t80": 0.175,
+      "ci": [
+        0.175,
+        0.175
+      ],
+      "hole": 0.175,
+      "from_empty": Infinity,
+      "ratio": null
+    },
+    "stripes/Gray-Scott/0": {
+      "t80": 0.1,
+      "ci": [
+        0.1,
+        0.1
+      ],
+      "hole": 0.1,
+      "from_empty": Infinity,
+      "ratio": null
+    },
+    "labyrinth/Gray-Scott/0": {
+      "t80": 0.125,
+      "ci": [
+        0.125,
+        0.125
+      ],
+      "hole": 0.125,
+      "from_empty": Infinity,
+      "ratio": null
+    }
+  },
+  "aspect": {
+    "first/0": {
+      "fill": 0.222,
+      "aspect": 1.529,
+      "null": [
+        1.968,
+        1.974,
+        1.995,
+        1.973
+      ],
+      "below": true
+    },
+    "first/1": {
+      "fill": 0.191,
+      "aspect": 1.541,
+      "null": [
+        1.887,
+        1.892,
+        1.92,
+        1.91
+      ],
+      "below": true
+    },
+    "first/2": {
+      "fill": 0.215,
+      "aspect": 1.7,
+      "null": [
+        1.946,
+        1.966,
+        1.979,
+        1.954
+      ],
+      "below": true
+    },
+    "first/3": {
+      "fill": 0.226,
+      "aspect": 1.69,
+      "null": [
+        1.978,
+        1.984,
+        2.007,
+        1.974
+      ],
+      "below": true
+    },
+    "first/4": {
+      "fill": 0.164,
+      "aspect": 1.511,
+      "null": [
+        1.83,
+        1.833,
+        1.852,
+        1.855
+      ],
+      "below": true
+    },
+    "new/0": {
+      "fill": 0.323,
+      "aspect": 1.717,
+      "null": [
+        2.145,
+        2.148,
+        2.153,
+        2.118
+      ],
+      "below": true
+    },
+    "new/1": {
+      "fill": 0.173,
+      "aspect": 1.644,
+      "null": [
+        1.848,
+        1.851,
+        1.866,
+        1.873
+      ],
+      "below": true
+    },
+    "new/2": {
+      "fill": 0.326,
+      "aspect": 1.725,
+      "null": [
+        2.145,
+        2.151,
+        2.152,
+        2.123
+      ],
+      "below": true
+    },
+    "new/3": {
+      "fill": 0.314,
+      "aspect": 1.731,
+      "null": [
+        2.141,
+        2.129,
+        2.151,
+        2.109
+      ],
+      "below": true
+    },
+    "new/4": {
+      "fill": 0.307,
+      "aspect": 1.69,
+      "null": [
+        2.135,
+        2.123,
+        2.139,
+        2.108
+      ],
+      "below": true
+    }
+  }
+}

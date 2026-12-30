@@ -5,11 +5,13 @@
 """
 from __future__ import annotations
 
+import base64
 import json
 
 import numpy as np
 
 from morphogen.baselines import GS_PRESETS, WolpertParams, wolpert_thresholds
+from morphogen.regularity import null_patterns
 from morphogen.runs import load_run
 from morphogen.utils import RESULTS, ROOT, load_json
 
@@ -40,7 +42,7 @@ def best_seed(target, suffix=""):
 
 
 def ms(vals):
-    return f"{np.mean(vals):.2f} ± {np.std(vals):.2f}"
+    return f"{np.mean(vals):.2f} ± {np.std(vals, ddof=1):.2f}"
 
 
 def summary():
@@ -85,6 +87,19 @@ def rule_data(target, run, seed, score):
     }
 
 
+def static_noise(n=4, L=96):
+    """Filtered-noise images that never change (the static control of m11_static.py): four images per
+    target, packed to one bit per cell, with the snapshot score (v2, 64 x 64) of the same recipe."""
+    null = load_json(RESULTS / "m11_static" / "results.json")["null"]["64"]
+    out = {}
+    for t, d in null.items():
+        bw, fill = map(float, d["best"].split("/"))
+        x = null_patterns(n, L, bw, fill, angle_sd=0.25 if t == "stripes" else None, seed=3).numpy() > 0.5
+        out[t] = {"score": round(d["best_fresh"]["v2"], 2),
+                  "img": [base64.b64encode(np.packbits(i.flatten()).tobytes()).decode() for i in x]}
+    return out
+
+
 def export():
     ba = load_json(RESULTS / "m9_before_after" / "results.json")
     rules = {}
@@ -106,7 +121,7 @@ def export():
     hi, lo = wolpert_thresholds(64, wp)
     wol = {"D": wp.D, "decay": wp.decay, "hi": hi, "lo": lo}
     html = TEMPLATE.replace("/*DATA*/", "const RULES = " + json.dumps(rules) + ";\nconst GS = "
-                            + json.dumps(gs) + ";\nconst WOLPERT = " + json.dumps(wol) + ";\nconst SUMMARY = "
+                            + json.dumps(gs) + ";\nconst STATIC = " + json.dumps(static_noise()) + ";\nconst WOLPERT = " + json.dumps(wol) + ";\nconst SUMMARY = "
                             + json.dumps(summary(), ensure_ascii=False) + ";")
     out = ROOT / "demo" / "index.html"
     out.parent.mkdir(exist_ok=True)
@@ -135,7 +150,7 @@ TEMPLATE = r"""<!DOCTYPE html>
   [data-theme=dark] { --bg:#15140f; --ink:#ece8df; --muted:#a8a296; --line:#3a362f;
           --accent:#e0794d; --panel:#211f1a; color-scheme:dark; }
   .toolbar { position:fixed; top:12px; right:14px; display:flex; gap:8px; z-index:10; }
-  .seg { display:inline-flex; border:1px solid var(--line); border-radius:7px; overflow:hidden;
+  .seg { display:inline-flex; border:1px solid var(--line); border-radius:3px; overflow:hidden;
          background:var(--panel); }
   .seg button { font:13px/1 system-ui,sans-serif; padding:8px 11px; border:0; margin:0;
                 background:transparent; color:var(--muted); cursor:pointer; min-height:32px; }
@@ -174,7 +189,7 @@ TEMPLATE = r"""<!DOCTYPE html>
   .lede { color:var(--muted); margin:0 0 24px; max-width:720px; }
   .tabs { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:16px; }
   .tabs button { font:inherit; border:1px solid var(--line); background:var(--panel); color:var(--ink);
-                 padding:6px 14px; border-radius:999px; cursor:pointer; }
+                 padding:6px 14px; border-radius:3px; cursor:pointer; }
   .tabs button[aria-pressed=true] { background:var(--ink); color:var(--bg); border-color:var(--ink); }
   .panels { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
   figure { margin:0; }
@@ -190,8 +205,10 @@ TEMPLATE = r"""<!DOCTYPE html>
   input[type=range] { accent-color:var(--accent); width:100%; }
   .row { display:flex; gap:8px; flex-wrap:wrap; }
   .row button { font:inherit; font-size:14px; padding:6px 12px; border:1px solid var(--ink);
-                background:transparent; color:var(--ink); border-radius:4px; cursor:pointer; }
+                background:transparent; color:var(--ink); border-radius:3px; cursor:pointer; }
   .row button:hover { background:var(--ink); color:var(--bg); }
+  .row button:disabled { opacity:.5; cursor:default; }
+  .clock { font-size:13px; color:var(--muted); margin:0; font-variant-numeric:tabular-nums; }
   .note { font-size:13px; color:var(--muted); max-width:760px; }
   @media (max-width:700px) {
     .panels { grid-template-columns:1fr; }
@@ -222,7 +239,7 @@ TEMPLATE = r"""<!DOCTYPE html>
     <figure><figcaption class="top" id="capR"></figcaption><canvas id="ref"></canvas>
       <div class="view" id="pigView"><span data-i18n="pigL"></span>
         <div class="seg" role="group" id="pigSeg">
-          <button type="button" data-pig="smooth"></button><button type="button" data-pig="bin"></button></div></div></figure>
+          <button type="button" data-pig="smooth"></button><button type="button" data-pig="bin"></button><button type="button" data-pig="static"></button></div></div></figure>
   </div>
   <div class="controls">
     <label><span data-i18n="speed"></span> <span class="v" id="spV"></span>
@@ -235,8 +252,9 @@ TEMPLATE = r"""<!DOCTYPE html>
       <input type="range" id="fire" min="10" max="100" value="50"></label>
     <div class="row" style="align-self:end">
       <button id="play"></button><button id="reset" data-i18n="reset"></button>
-      <button id="cut" data-i18n="cut"></button>
+      <button id="cut" data-i18n="cut"></button><button id="jump"></button>
     </div>
+    <p class="clock" id="clock" style="align-self:center"></p>
   </div>
   <p class="note" data-i18n="note"></p>
 
@@ -269,11 +287,11 @@ const I18N = {
     lede: "Left: a local update rule <em>discovered</em> by neuroevolution from pattern statistics alone. Right: the classical model (Gray-Scott reaction-diffusion, or Wolpert's positional gradient for the flag). Press and drag on either canvas to erase tissue; release to watch it regrow.",
     speed: "Speed (steps per frame)", noise: "Noise added every step", brush: "Brush radius (damage)",
     fire: "NCA fire rate (fraction of cells updated per step)",
-    play: "Play", pause: "Pause", reset: "New random start", cut: "Erase centre",
+    play: "Play", pause: "Pause", reset: "New random start", cut: "Erase centre", jump: "Jump to 16 T", stop: "Stop", clock: "Time", clockT: "T = 256 NCA steps, the time the rules were selected for",
     note: "The NCA runs exactly the evolved parameters (8 channels, 3×3 perception through identity / Sobel / Laplacian filters, a 16-unit MLP, stochastic updates). The classical model runs many explicit Euler steps per NCA step so both form patterns in a similar time. Noise is scaled to each model's state range.",
     targets: { spots: "spots", stripes: "stripes", labyrinth: "labyrinth", flag: "flag" },
     evolved: "Evolved NCA", seed: "seed", params: "parameters", score: "pattern score",
-    ruleL: "Rule", rules: { v1: "first", new: "new", bp: "backprop" }, trained: "Same network, trained by backprop", pigL: "Pigment", pigs: { smooth: "smooth", bin: "binarised" },
+    ruleL: "Rule", rules: { v1: "first", new: "new", bp: "backprop" }, trained: "Same network, trained by backprop", pigL: "Compare with", pigs: { smooth: "Gray-Scott", bin: "binarised", static: "static noise" }, staticCap: "a still image of filtered noise: no rule, no dynamics, never changes",
     wolpert: "Wolpert gradient + 2 thresholds", aniso: "anisotropic diffusion",
     langGroup: "Language", themeGroup: "Theme", light: "Light", dark: "Dark",
     methodH: "Method",
@@ -287,17 +305,17 @@ const I18N = {
     outH: "What improved, and what did not",
     outL: "<li><strong>Better:</strong> spots, stripes and labyrinths all improved under both fitness versions, and part of the first gap to Gray-Scott was the metric punishing sharp edges.</li><li><strong>Still behind:</strong> every target stays below thresholded Gray-Scott, and one spot rule and one labyrinth rule of five did not get past the first round.</li><li><strong>French flag, partly solved:</strong> 3 of 5 new rules form three clean bands (first rules: none), but only one, shown here, keeps them and regrows them after damage.</li><li><strong>Backpropagation:</strong> the same network trained by gradient descent reached a higher spot fitness once (0.64, best evolved rule 0.57), mostly thanks to smoother pigment, but failed in 2 of 3 seeds, and that rule destroys its own pattern when left running. Four of the five new evolved spot rules keep theirs.</li>",
     ablH: "Ablations (first rules: spots, 5 seeds each, equal budget)",
-    ablL: "<li>Synchronous updates: 0 of 5 seeds make spots; all five make stripes instead.</li><li>Population 64 × 200 generations (0.41 ± 0.02) beats 16 × 800 (0.29 ± 0.06) at the same budget.</li><li>OpenAI-ES (0.42 ± 0.09) is about level with CMA-ES (0.40 ± 0.04); both beat the GA (0.34 ± 0.02).</li>",
+    ablL: "<li>Synchronous updates: 0 of 5 seeds make spots; all five make stripes instead.</li><li>Population 64 × 200 generations (0.41 ± 0.02) beats 16 × 800 (0.29 ± 0.07) at the same budget.</li><li>OpenAI-ES (0.42 ± 0.10) is about level with CMA-ES (0.40 ± 0.04); both beat the GA (0.34 ± 0.02).</li>",
     more: "Full details, methods and reproducible code: README on GitHub" },
   fr: { title: "MORPHOGEN : règles de motifs évoluées vs réaction-diffusion",
     lede: "À gauche : une règle de mise à jour locale <em>découverte</em> par neuroévolution à partir des seules statistiques du motif. À droite : le modèle classique (réaction-diffusion de Gray-Scott, ou gradient positionnel de Wolpert pour le drapeau). Appuyez et faites glisser sur l'un des deux canevas pour effacer du tissu ; relâchez pour le regarder repousser.",
     speed: "Vitesse (pas par image)", noise: "Bruit ajouté à chaque pas", brush: "Rayon du pinceau (dégâts)",
     fire: "Taux de mise à jour de l'ACN (fraction des cellules mises à jour par pas)",
-    play: "Lecture", pause: "Pause", reset: "Nouveau départ aléatoire", cut: "Effacer le centre",
+    play: "Lecture", pause: "Pause", reset: "Nouveau départ aléatoire", cut: "Effacer le centre", jump: "Aller à 16 T", stop: "Arrêter", clock: "Temps", clockT: "T = 256 pas de l'ACN, la durée sur laquelle les règles ont été sélectionnées",
     note: "L'ACN (automate cellulaire neuronal) exécute exactement les paramètres évolués : 8 canaux, perception 3×3 par filtres identité / Sobel / laplacien, un MLP de 16 unités, mises à jour stochastiques. Le modèle classique exécute plusieurs pas d'Euler explicites par pas de l'ACN, pour que les deux forment leur motif en un temps comparable. Le bruit est adapté à l'échelle de chaque modèle.",
     targets: { spots: "taches", stripes: "rayures", labyrinth: "labyrinthe", flag: "drapeau" },
     evolved: "ACN évolué", seed: "graine", params: "paramètres", score: "score du motif",
-    ruleL: "Règle", rules: { v1: "première", new: "nouvelle", bp: "backprop" }, trained: "Même réseau, entraîné par rétropropagation", pigL: "Pigment", pigs: { smooth: "lisse", bin: "binarisé" },
+    ruleL: "Règle", rules: { v1: "première", new: "nouvelle", bp: "backprop" }, trained: "Même réseau, entraîné par rétropropagation", pigL: "Comparer à", pigs: { smooth: "Gray-Scott", bin: "binarisé", static: "bruit fixe" }, staticCap: "une image fixe de bruit filtré : ni règle ni dynamique, ne change jamais",
     wolpert: "Gradient de Wolpert + 2 seuils", aniso: "diffusion anisotrope",
     langGroup: "Langue", themeGroup: "Thème", light: "Clair", dark: "Sombre",
     methodH: "Méthode",
@@ -311,7 +329,7 @@ const I18N = {
     outH: "Ce qui a progressé, et ce qui n'a pas progressé",
     outL: "<li><strong>Mieux :</strong> taches, rayures et labyrinthes progressent tous avec les deux versions de la fitness, et une partie de l'écart initial avec Gray-Scott venait de la mesure, qui pénalise les bords nets.</li><li><strong>Toujours derrière :</strong> chaque motif reste sous Gray-Scott seuillé, et une règle sur cinq pour les taches comme pour les labyrinthes n'a pas dépassé le premier essai.</li><li><strong>Drapeau français, résolu en partie :</strong> 3 nouvelles règles sur 5 forment trois bandes nettes (aucune au premier essai), mais une seule, montrée ici, les conserve et les reforme après un dommage.</li><li><strong>Rétropropagation :</strong> le même réseau entraîné par descente de gradient a atteint une fois une fitness plus haute sur les taches (0,64, contre 0,57 pour la meilleure règle évoluée), surtout grâce à un pigment plus lisse, mais il a échoué avec 2 graines sur 3, et cette règle détruit son propre motif quand on la laisse tourner. Quatre des cinq nouvelles règles évoluées pour les taches conservent le leur.</li>",
     ablH: "Ablations (premières règles : taches, 5 graines chacune, budget égal)",
-    ablL: "<li>Mises à jour synchrones : aucune des 5 graines ne produit de taches ; les cinq font des rayures.</li><li>Population 64 × 200 générations (0,41 ± 0,02) bat 16 × 800 (0,29 ± 0,06) à budget égal.</li><li>OpenAI-ES (0,42 ± 0,09) fait à peu près jeu égal avec CMA-ES (0,40 ± 0,04) ; les deux battent l'algorithme génétique (0,34 ± 0,02).</li>",
+    ablL: "<li>Mises à jour synchrones : aucune des 5 graines ne produit de taches ; les cinq font des rayures.</li><li>Population 64 × 200 générations (0,41 ± 0,02) bat 16 × 800 (0,29 ± 0,07) à budget égal.</li><li>OpenAI-ES (0,42 ± 0,10) fait à peu près jeu égal avec CMA-ES (0,40 ± 0,04) ; les deux battent l'algorithme génétique (0,34 ± 0,02).</li>",
     more: "Tous les détails, les méthodes et le code reproductible : README sur GitHub" },
 };
 function stored(key, allowed, fallback){
@@ -336,20 +354,23 @@ function gauss(){ let u=0,v=0; while(!u)u=Math.random(); while(!v)v=Math.random(
 class NCA {
   constructor(r){ Object.assign(this, r); this.N=this.H*this.W;
     this.s=new Float32Array(this.C*this.N); this.t=new Float32Array(this.C*this.N);
-    this.p=new Float32Array(4*this.C); this.h=new Float32Array(this.Hd); this.reset(); }
+    this.p=new Float32Array(4*this.C); this.h=new Float32Array(this.Hd);
+    // index of the 9 neighbours of every cell, -1 = outside (zero padding left and right)
+    const {H,W}=this; this.nb=new Int32Array(9*this.N); let q=0;
+    for(let y=0;y<H;y++) for(let x=0;x<W;x++) for(let dy=-1;dy<=1;dy++) for(let dx=-1;dx<=1;dx++){
+      const u=this.padding==='circular' ? (x+dx+W)%W : x+dx;
+      this.nb[q++]=(u<0||u>=W) ? -1 : ((y+dy+H)%H)*W+u; }
+    this.reset(); }
   reset(){ for(let i=0;i<this.s.length;i++) this.s[i]=this.noise*gauss(); this.src(); }
   src(){ if(this.source===null) return; const o=this.source*this.N;
     for(let y=0;y<this.H;y++) for(let x=0;x<this.W;x++) this.s[o+y*this.W+x]=(x===0)?1:0; }
-  get(c,y,x){ const H=this.H,W=this.W; y=(y+H)%H;
-    if(this.padding==='circular') x=(x+W)%W; else if(x<0||x>=W) return 0;
-    return this.s[c*this.N+y*W+x]; }
   step(fire, noise){
-    const {C,Hd,W,H,N,W1,b1,W2,s,t,p,h}=this; t.set(s);
+    const {C,Hd,W,H,N,W1,b1,W2,s,t,p,h,nb}=this; t.set(s);
     for(let y=0;y<H;y++) for(let x=0;x<W;x++){
       if(Math.random()>=fire) continue;
       for(let c=0;c<C;c++){ let a=0,gx=0,gy=0,l=0,k=0;
-        for(let dy=-1;dy<=1;dy++) for(let dx=-1;dx<=1;dx++,k++){
-          const v=this.get(c,y+dy,x+dx); gx+=SX[k]*v; gy+=SY[k]*v; l+=LAP[k]*v; }
+        for(const o=c*N, m=9*(y*W+x);k<9;k++){ const j=nb[m+k]; if(j<0) continue;
+          const v=s[o+j]; gx+=SX[k]*v; gy+=SY[k]*v; l+=LAP[k]*v; }
         a=s[c*N+y*W+x]; p[4*c]=a; p[4*c+1]=gx; p[4*c+2]=gy; p[4*c+3]=l; }
       for(let j=0;j<Hd;j++){ let z=b1[j]; for(let f=0;f<4*C;f++) z+=p[f]*W1[f*Hd+j]; h[j]=Math.tanh(z); }
       for(let c=0;c<C;c++){ let d=0; for(let j=0;j<Hd;j++) d+=h[j]*W2[j*C+c];
@@ -411,11 +432,25 @@ const MAG=[[0,0,4],[81,18,124],[183,55,121],[252,137,97],[252,253,191]];
 function magma(t,d,o){ const x=t*4, i=Math.min(3,Math.floor(x)), f=x-i, a=MAG[i], b=MAG[i+1];
   d[o]=a[0]+(b[0]-a[0])*f; d[o+1]=a[1]+(b[1]-a[1])*f; d[o+2]=a[2]+(b[2]-a[2])*f; d[o+3]=255; }
 
+// ---------------------------------------------------------------- static control
+class StaticNoise {  // filtered noise with the right statistics; step() does nothing on purpose
+  constructor(d,H,W){ this.d=d; this.H=H; this.W=W; this.i=-1; this.v=new Uint8Array(H*W); this.reset(); }
+  reset(){ this.i=(this.i+1)%this.d.img.length; const b=atob(this.d.img[this.i]);
+    for(let k=0;k<this.v.length;k++) this.v[k]=(b.charCodeAt(k>>3)>>(7-(k&7)))&1; }
+  step(){}
+  erase(cx,cy,r){ for(let y=0;y<this.H;y++) for(let x=0;x<this.W;x++)
+      if((x-cx)**2+(y-cy)**2<=r*r) this.v[y*this.W+x]=0; }
+  draw(img){ for(let i=0;i<this.v.length;i++) magma(this.v[i], img.data, 4*i); }
+}
 // ---------------------------------------------------------------- app
 let A, B, imgA, imgB; const cA=$('nca'), cB=$('ref'), xA=cA.getContext('2d'), xB=cB.getContext('2d');
+let clock = 0, jumping = false;  // NCA steps since the start; fast-forward to 16 T
+const T_STEPS = 256, JUMP = 16*T_STEPS;
+function reference(t){ const r=rule(t); return t==='flag' ? new Wolpert(WOLPERT, r.H, r.W)
+  : pigment==='static' ? new StaticNoise(STATIC[t], r.H, r.W) : new GrayScott(GS[t], r.H, r.W); }
 const REF_STEPS = 24;  // classical Euler steps per NCA step
 function setup(t){ target=t; const r=rule(t);
-  A=new NCA(r); B = t==='flag' ? new Wolpert(WOLPERT, r.H, r.W) : new GrayScott(GS[t], r.H, r.W);
+  A=new NCA(r); B = reference(t); clock = 0; jumping = false;
   for(const c of [cA,cB]){ c.width=r.W; c.height=r.H; }
   imgA=xA.createImageData(r.W,r.H); imgB=xB.createImageData(r.W,r.H);
   captions();
@@ -426,12 +461,14 @@ function views(){ $('ruleView').hidden = !RULES[target].new; $('pigView').hidden
     b.setAttribute('aria-pressed', b.dataset.rule===effKey(target)); });
   document.querySelectorAll('[data-pig]').forEach(b=>b.setAttribute('aria-pressed', b.dataset.pig===pigment)); }
 document.querySelectorAll('[data-rule]').forEach(b=>b.onclick=()=>{ if(effKey(target)===b.dataset.rule) return;
-  ruleKey=b.dataset.rule; A=new NCA(rule(target)); captions(); views(); });
-document.querySelectorAll('[data-pig]').forEach(b=>b.onclick=()=>{ pigment=b.dataset.pig; captions(); views(); });
+  ruleKey=b.dataset.rule; A=new NCA(rule(target)); clock=0; jumping=false; captions(); views(); });
+document.querySelectorAll('[data-pig]').forEach(b=>b.onclick=()=>{ const was=pigment; pigment=b.dataset.pig;
+  if((was==='static')!==(pigment==='static')) B=reference(target); captions(); views(); });
 function fx(v){ return lang==='fr' ? String(v).replace(/(\d)\.(\d)/g, '$1,$2') : String(v); }
 function captions(){ const t=target, r=rule(t), L=T(), S=SUMMARY[t];
   $('capN').innerHTML=`<b>${effKey(t)==='bp' ? L.trained : L.evolved}</b> (${L.targets[t]}, ${L.seed} ${r.seed}, 656 ${L.params}, ${L.score} ${fx(r.score.toFixed(2))})`;
   $('capR').innerHTML= t==='flag' ? `<b>${L.wolpert}</b> (4 ${L.params}, ${L.score} ${fx(S.smooth[0])})`
+    : pigment==='static' ? `<b>${L.pigs.static}</b> (${L.staticCap}, ${L.score} ${fx(STATIC[t].score)})`
     : `<b>Gray-Scott</b> F=${fx(GS[t].F)}, k=${fx(GS[t].k)}${GS[t].ax_u!==1?', '+L.aniso:''} (${GS[t].ax_u!==1?5:4} ${L.params}, ${L.score} ${fx((pigment==='bin'?S.bin:S.smooth)[0])})`; }
 for(const t of Object.keys(RULES)){ const b=document.createElement('button'); b.dataset.t=t;
   b.onclick=()=>setup(t); $('tabs').appendChild(b); }
@@ -475,15 +512,20 @@ for(const [c,get] of [[cA,()=>A],[cB,()=>B]]){
   const up=()=>strokes.delete(c);
   c.addEventListener('pointerup',up); c.addEventListener('pointercancel',up); c.addEventListener('lostpointercapture',up); }
 $('play').onclick=()=>{ running=!running; $('play').textContent=running?T().pause:T().play; };
-$('reset').onclick=()=>{ A.reset(); B.reset(); };
+$('reset').onclick=()=>{ A.reset(); B.reset(); clock=0; jumping=false; };
+// past 16 T already: start again from a new random state
+$('jump').onclick=()=>{ jumping=!jumping; if(jumping && clock>=JUMP){ A.reset(); B.reset(); clock=0; } };
 $('cut').onclick=()=>{ const r=rule(target);
   if(target==='flag'){ for(const m of [A,B]) for(let x=r.W/3;x<2*r.W/3;x+=2) for(let y=0;y<r.H;y+=2) m.erase(x,y,2); }
   else { A.erase(r.W/2,r.H/2,r.W/4); B.erase(r.W/2,r.H/2,r.W/4); } };
 function labels(){ $('spV').textContent=$('speed').value; $('nzV').textContent=fx(($('noise').value/1000).toFixed(3));
   $('brV').textContent=$('brush').value; $('frV').textContent=fx(($('fire').value/100).toFixed(2)); }
 document.querySelectorAll('input').forEach(i=>i.oninput=labels); labels();
-function frame(){ if(running){ const n=+$('speed').value, nz=$('noise').value/1000, fr=$('fire').value/100;
-    for(let i=0;i<n;i++){ A.step(fr, nz); B.step(REF_STEPS, nz); } }
+function frame(){ const nz=$('noise').value/1000, fr=$('fire').value/100, one=()=>{ A.step(fr, nz); B.step(REF_STEPS, nz); clock++; };
+  if(jumping){ const t0=performance.now(); while(clock<JUMP && performance.now()-t0<60) one(); if(clock>=JUMP) jumping=false; }
+  else if(running) for(let i=+$('speed').value;i>0;i--) one();
+  $('jump').textContent = jumping ? T().stop : T().jump;
+  $('clock').textContent = `${T().clock}${lang==='fr'?' ':''}: ${fx((clock/T_STEPS).toFixed(1))} T (${T().clockT})`;
   for(const [c,st] of strokes) st.get().erase(st.x, st.y, brushR(c));  // held brush keeps the hole open
   A.draw(imgA); xA.putImageData(imgA,0,0); B.draw(imgB); xB.putImageData(imgB,0,0);
   requestAnimationFrame(frame); }

@@ -319,3 +319,242 @@ reported result depends on this test; M1/M5 numbers were computed separately on 
   0.77, 0.65, 0.07, 0.01, 0.01 at 1, 2, 4, 8, 16 T. The best rule of the plain run becomes stripes (0.71 to 0.46). New
   evolved seeds 0, 2, 3, 4 stay at 0.64–0.68; seed 1 moves between 0.38 and 0.53. The conclusion on backprop was
   changed accordingly, and the demo says that this rule breaks down.
+
+## M11 — fixing the evaluation (pre-registered 2026-12-29, before any M11 measurement)
+Numbers marked PILOT come from an independent numpy reimplementation and are to be reproduced here, not trusted.
+No rule is trained in M11. Rules: first rules (`<target>`), new rules (`<target>_b600`), both backprop runs; every seed is reported.
+- **M11.1 Static null.** Hypothesis: a static image that never went through any dynamics scores as high as the evolved rules on
+  the snapshot score. Null = white noise x Gaussian in log-wavenumber (applied to the amplitude, centre 11.5 px, sd 0.05, 0.1,
+  0.2, 0.3), thresholded at a quantile (fill 0.2, 0.25, 0.3, 0.35, 0.4 for spots; 0.4, 0.45, 0.5 otherwise). Stripes: also a
+  Gaussian on the angle, sd 0.25 rad, around one random direction per image. Metric: v2 and v3 snapshot score. The best setting
+  is chosen by mean v2 on 64 images (seed 1) and reported on 64 other images (seed 2). Grid 96 x 96 (as the pilot) and 64 x 64.
+  Reproduction rule: best null v2 at 96 x 96 within 0.03 of the pilot (0.63 / 0.78 / 0.71). If the null is below every evolved
+  rule on all targets, the pilot does not hold: stop.
+- **M11.2 Regularity, never used for training.** On the image binarised at 0.5, 96 x 96, 16 inits, 1 T, all on the torus:
+  area CV and aspect ratio of components of at least 4 px (spots), nearest-neighbour distance CV of their centroids (spots),
+  stripe width CV = CV of the distance transform at its local maxima (stripes, labyrinth), peak power = share of non-DC power
+  within 15 % of the peak wavenumber (all). Area CV without the 4 px limit is also reported.
+  Unit = one rule (mean of its 16 images); null = 5 independent batches of 16 images at the setting chosen in M11.1.
+  Decision rule: a metric separates new rules from the null if the permutation p, Holm-corrected over the targets it is used
+  for, is below 0.05 AND the rules lie on the Gray-Scott side of the null. Separation in the wrong direction is reported as such.
+- **M11.3 Success as a conjunction.** A sample has the right morphology if classify_morphology gives the target, std > 0.15 and the
+  dominant wavelength is 8-16 px (the last two because a blank tissue is otherwise called a labyrinth). A rule passes if:
+  (a) forms: at 1 T at least 75 % of 16 inits are right, from noise 0.1 or from a uniform start; (b) keeps: at least 75 % right at
+  16 T; (c) regrows: mean window activity back to 80 % within 1 T after erasing the central half; (d) big: at least 3 of 4
+  inits right on 256 x 256 after 2 T. a-c on 64 x 64. Gray-Scott is judged from its seeded squares and, separately, from noise 0.1.
+  The static null fails (a) and (c) by construction: it has no dynamics. That is the point of the conjunction, not a result.
+- **M11.4 Regrowth.** Samples at 0.02, 0.05, 0.1, 0.15, 0.2, 0.25, 0.5, 1 T, on 64 x 64 and 96 x 96. t80 = first sample where the mean
+  window activity is at least 80 % of its value before damage. Hypothesis (PILOT, spots): Gray-Scott about 0.10 T, evolved
+  0.20-0.25 T. Caveat fixed now: T is a convention (256 updates, 6000 Euler steps), so the measured formation time (first sample
+  with 90 % of the score at 1 T) is reported too, and t80 is also given in units of it.
+- **M11.5 Statistics.** Sample SD (ddof = 1), percentile bootstrap 95 % CI of the mean over seeds (10,000 resamples; too narrow for n = 5,
+  said wherever it is shown), Holm over spots / stripes / labyrinth. A README claim "improved" stays only if Holm p < 0.05.
+
+### M11 results (2026-12-29)
+- **M11.1: the pilot holds.** Best static null, v2 at 96 x 96 on fresh images: spots 0.62, stripes 0.78, labyrinth 0.71 (pilot 0.63 / 0.78 /
+  0.71). New rules: 0.53-0.66, 0.72-0.75, 0.62-0.67. For stripes and labyrinths the null beats all five new rules, for spots it is level
+  with them. Binarised Gray-Scott (0.75 / 0.80 / 0.73) is only 0.02 above the null for stripes and labyrinths. The snapshot score
+  alone supports no claim about the quality of a rule.
+- **M11.2: only the aspect ratio really separates the new rules from the null** (1.64-1.73 against 2.03, Gray-Scott 1.08, Holm p 0.008; the null
+  is at 1.91 or more at all 20 settings). Area CV does not (0.44-0.67 against 0.59, p 0.14). On nearest-neighbour distance, peak
+  power and stripe width the null is MORE regular than the evolved rules.
+  The decision rule was badly written: "on the Gray-Scott side of the null" also says yes when Gray-Scott and the null almost coincide and
+  the rules lie far beyond both. That happened for stripes/width CV (rules 0.15-0.20, null 0.06, Gray-Scott 0.08) and labyrinth/peak power
+  (0.35-0.42, 0.66, 0.61). `table.md` keeps the literal "yes"; both are counted here as the null being more regular.
+  Pilot values: Gray-Scott area CV 0.07 and aspect 1.08 agree; area CV of new rules 0.44-0.67 (pilot 0.43-0.63) agrees; aspect ratios are
+  higher here (pilot 1.40-1.46 evolved, 1.6 null), same order. The pilot's definition is not known, so its values are not used.
+  Exploratory, not pre-registered: at the fill of the good new rules (about 0.3) the null has area CV 0.73-0.80, above all of them.
+- **M11.3:** pass all four: Gray-Scott 3/3 (seeded start; from noise 0.1 it forms in 6-25 % of the inits), first rules 14/15 (labyrinth 1 does
+  not keep), new rules 13/15 (spots 1: keeps, big; labyrinth 4: keeps), backprop 0/6. Of the three backprop rules that form spots, none keeps
+  them for 16 T. So persistence is common, not universal, among evolved rules, for CMA-ES as well as OpenAI-ES.
+- **M11.4: the pre-registered metric is flawed.** Taken literally, 2 of 5 new spot rules and most stripe rules "regrow" at 0.02 T (5 updates). The
+  images show unstructured speckle: the erased state is not a rest state of these rules, activity flashes everywhere, then dips. M5 used the
+  same activity metric. It also means that regrowth is not only invasion from the edges, as M5 assumed.
+  POST HOC correction (`m11_regrowth.py`): activity and the share of power near 11.5 px must both be back to 80 % and stay there.
+  Gray-Scott 0.20 / 0.10 / 0.15 T (spots / stripes / labyrinth); new rules 0.25 (4 of 5, seed 1 never) / 0.20-0.25 / 0.15-0.25 T. With lasting
+  activity alone, spots give 0.10 against 0.20-0.25 T, which is the pilot. The gap is real but small for spots.
+- **M11.5:** first against new rules, Holm over three targets: fitness v2 p = 0.048 / 0.024 / 0.048, score v2 0.032 / 0.024 / 0.032. The improvement
+  survives, barely. With ddof = 1 some SDs grow by 0.01 (new spots 0.53 +- 0.08). It is an improvement on a score a static image matches.
+- **Speed:** evolution costs the same per rule at any batch size (13.6 min per 64 x 600 run). Backprop gains from batching seeds: 6.8 min per
+  seed with 5 seeds at once against 19 min alone (3,000 steps).
+
+## M12 — Gate 1 decisions and checks (logged 2026-12-29, before any new training or M12 measurement)
+Changes requested at Gate 1. GPU cap for everything left: 12 h.
+- **Seeds.** D (plain backprop), E (pool), F (weight noise): seeds in the fixed order 0, 1, 2, ...; stop when 5 rules form spots at 1 T
+  (at least 75 % of 16 inits right, M11.3 definition, from noise 0.1), at most 10. Seeds are trained in batches because that is three times
+  cheaper, so the rule is checked after seed 4 and after seed 9, for all three conditions. Every trained seed is reported.
+- **Primary outcome, all seeds:** passes "forms and keeps to 16 T". F (8 % noise) against D, two-sided Fisher exact test, with counts.
+  Power is low: 0/5 against 3/5 gives p = 0.17, 0/5 against 4/5 p = 0.048.
+- **Secondary, conditional on forming spots:** retention = score(16 T) / score(1 T).
+- F at 3 % and 15 % only if time remains. OpenAI-ES at sigma 0.01, 5 seeds, otherwise as spots_b600. Other sigmas and ES + pool: skipped.
+- A correlation pooled over methods is not evidence for H1 by itself. Key evidence: F against D, then the relation within methods.
+- Order: checks, existing rules, then D, E, F 8 %, CMA-ES, ES sigma 0.01, then Phase 2 on spots. If over 12 h, cut F 3 % / 15 %, then CMA-ES, then
+  the Phase 2 NCA variants; never D or F 8 %.
+- **M12.1 Regrowth, confirmation.** The post hoc metric of M11.4 unchanged, on fresh inits (seed 1007, 32 of them), 64 x 64, samples at 0.05, 0.1, 0.125,
+  0.15, 0.175, 0.2, 0.225, 0.25, 0.275, 0.3, 0.35, 0.5, 1 T. 95 % interval of t80 per rule by bootstrap over inits.
+- **M12.2 Regrowth or new formation?** The window's contrast and share of power near 11.5 px, relative to the formed pattern (both at least 80 %, lasting), are
+  timed after erasing the window and from an all-zero grid. Ratio near 1 = the hole re-forms like empty tissue; well below 1 = the surroundings
+  help. Gray-Scott from its rest state is expected never to form.
+- **M12.3 Aspect ratio at equal fill.** For every new spot rule: null at the rule's own mean fill, bandwidths 0.05, 0.1, 0.2, 0.3, 5 batches of 16. The claim
+  stays only if every rule's aspect ratio is below the null's at its own fill for all four bandwidths.
+- **M12.4 Existing rules, EXPLORATORY (the results already exist).** All spot rules with 656 parameters and fire rate 0.5. Persistence: 16 inits (seed 7), 1 to 64 T.
+  Flatness: score at 1 T under 32 Gaussian weight perturbations of 1, 3, 8, 15 % of the weight RMS (the same 32 directions for all rules, 8 inits), divided
+  by the unperturbed score, median over perturbations. Ceiling check: if more than 80 % of the evolved rules that form spots have retention above 0.95,
+  retention is at a ceiling and the continuous measure is used: morphology drift per T = distance between (anisotropy, Euler density,
+  fill, wavelength / 11.5) at 1 T and 16 T, divided by 15, mean over inits.
+
+## M13 — the main experiment (pre-registered 2026-12-29, before any tuning or training of E, F or the new evolution runs)
+H1: evolution strategies find flatter regions of weight space, and flatness makes a rule keep its pattern. Spots only.
+- **D** plain backprop = `backprop_spots` (seeds 0-2, no collapse recovery) extended with the same command. E and F also without recovery, so that D, E
+  and F differ only in what is tested. The recovery run is reported in the exploratory set, not as D.
+- **E** pool: 64 states per rule; each step takes 4, restarts the one with the lowest score from noise, scores after t1 and t1 + 128 updates, t1 uniform
+  in 64-192 (mean 128, so the compute per step equals D), and stores the end states.
+- **F** weight noise: every step evaluates the rule at theta + 0.08 x RMS(theta) x N(0, 1), a fresh draw per step and rule. Fixed horizon, no pool.
+- All: Adam, 3,000 steps, 4 inits, fitness v3, same initial rule per seed, checkpoint chosen every 50 steps by the hard fixed-horizon
+  fitness of the unperturbed rule on the same selection inits. E is therefore not selected for lasting either.
+- **Tuning, equal for the three:** learning rate from 1e-3, 2e-3, 4e-3, 8e-3 on development seed 100, 400 steps, 2 inits, highest selection fitness. D was
+  tuned that way in M10 (4e-3).
+- **C** CMA-ES 64 x 600, v3, seeds 0-4 (`spots_cma_b600`). **B** OpenAI-ES sigma 0.01, otherwise as spots_b600 (`spots_oes_s001`). A = spots_b600.
+- Measurements: `m12_flatness.py`, unchanged, for every rule (64 T, 32 perturbations at 1, 3, 8, 15 %).
+- **Decision on H1.** Manipulation check first: median flatness at 8 % of F above that of D (exact permutation, one-sided, p < 0.05).
+  Within-method relation: Spearman correlation of flatness (8 %) with the persistence measure chosen in M12.4, ranks computed inside each condition,
+  averaged, tested by permuting within conditions; rules that form spots only; then repeated with score at 1 T partialled out.
+  *Supported*: F passes "forms and keeps" more often than D (Fisher p < 0.05), the manipulation check holds, and the within-method relation has
+  the expected sign with p < 0.05.
+  *Not supported*: the manipulation check holds and F passes no more often than D; or E beats D (p < 0.05) and F passes no more often than D.
+  *Undecided*: anything else.
+
+## M14 — fair baselines on spots (pre-registered 2026-12-29, run after M13 in the remaining GPU time)
+Question: do the evolved rules need more than reaction-diffusion? All scored like the other spot rules (v2, v3, binarised, forms / keeps).
+- **M14.1 Swift-Hohenberg**, no training: du/dt = r u - (1 + lap / q0^2)^2 u + g u^2 - u^3, q0 = 2 pi / 11.5, semi-implicit spectral, dt 0.5, 400 time units, from
+  noise of sd 0.1. Spots: r 0.05, 0.1, 0.2 with g 0.7, 1; labyrinth: r 0.1, 0.2, 0.3 with g 0. Image = u divided by the 99 % quantile of |u| of the
+  sample, clipped to [0, 1]. Every setting is reported. PILOT: spots v2 0.80-0.84 smooth, 0.74-0.75 binarised; labyrinth 0.17-0.32.
+- **M14.2 RD-constrained rule**: ds = g(s) + D lap(s), g an MLP 8 -> 38 -> 8 (tanh), one diffusion constant per channel in (0, 0.5) (stable), no gradients,
+  654 parameters. Same search as spots_b600, seeds 0-4 (`spots_rd_b600`).
+- **M14.3 Laplacian-only rule**: the usual network without the two Sobel inputs, 26 hidden units, 650 parameters. Same search, seeds 0-4
+  (`spots_nosobel_b600`). Hypothesis for both: they reach the level of spots_b600 (permutation test on test fitness v3; "no difference shown" is
+  not equality with 5 seeds, so the difference and its interval are reported).
+- **M14.4 Optimised Gray-Scott**: F, k, Du, Dv in the box [0.01, 0.08] x [0.045, 0.07] x [0.1, 0.2] x [0.04, 0.1] (explicit Euler is stable there), OpenAI-ES with the
+  same sigma and learning rate on sigmoid coordinates, fitness v3 with snapshots at 3,000 and 6,000 steps, 4 inits from seeded squares, pop 64. Reduced budget:
+  40 generations (2,560 evaluations instead of 38,400, for 4 parameters instead of 656), starting at the best of 64 random points, 5 seeds.
+- **M13 analysis code** (`m13_analyse.py`) was committed before any E, F, ES 0.01 or CMA-ES 64 x 600 rule existed. Checked on simulated data without a relation
+  (600 runs, 2 groups of 8): the within-method test rejects at 0.05 in 4.2 % of cases, 5.7 % with an unrelated control and 8.7 % when a strong
+  confounder is partialled out, so p-values "with score at 1 T partialled out" are slightly too small.
+
+### M12 results (2026-12-29)
+- **M12.1** t80 on fresh inits: Gray-Scott 0.175 / 0.10 / 0.125 T; new rules 0.20-0.275 / 0.175-0.225 / 0.15-0.25 T (intervals in `m12_checks/table.md`; spots seed 1 has
+  no upper limit). **M12.2** Hole / empty grid time ratio 0.86-1.10 for all 15 new rules: the hole re-forms like empty tissue. Gray-Scott never forms from its rest
+  state. **M12.3** Aspect ratio below the null at equal fill for 10/10 rules and 4 bandwidths: the claim stays.
+- **M12.4, exploratory, 42 existing rules.** Form and keep to 16 T: CMA-ES 19/19 (all to 64 T), OpenAI-ES 9/12, GA 2/5 (0 to 64 T), backprop 0/6 (2 form at 1 T by the
+  noise-0.1 criterion). So "evolution keeps its patterns" is not general: it depends on the evolution strategy.
+  Ceiling: 32 of 36 evolved rules have retention above 0.95 (their score even rises), so drift per T is the persistence measure for M13, by the rule fixed above.
+  Flatness (8 %) against drift within methods: rho -0.41, p 0.016; with score at 1 T partialled out -0.20, p 0.27. Against retention 0.26, p 0.14. The groups mix
+  budgets and fitness versions, so this is weak evidence. Counterexamples: OpenAI-ES seeds that lose their pattern are flat (0.94-0.95).
+  Share of clamped states goes with more drift (rho 0.48, p 0.003; one of four controls looked at, not corrected).
+- **Amendment to M13, made before any E, F, ES 0.01 or CMA-ES 64 x 600 rule existed.** Backprop rules that never form spots are flat for a trivial reason (0.95-1.00: noise
+  cannot spoil a score that is already poor), while the two that form spots have 0.79 and 0.27. Over all seeds the manipulation check could therefore not see
+  F becoming flatter. It now compares rules that form spots only; the all-seed version is still reported. Everything else is unchanged.
+
+### M13 running notes (2026-12-29)
+- OpenAI-ES (sigma 0.01) and CMA-ES 64 x 600 train in a second process beside the backprop pipeline, to save time. Same configurations and seeds as registered.
+  Wall times of these runs are therefore not comparable with earlier ones and must not be used for speed claims.
+- Both processes stood still once for about 48 min (OpenAI-ES seed 2, generations 120-130). Windows logged no sleep event; cause unknown. Both went on by themselves.
+- README: every SD over seeds is now the sample SD (n - 1), recomputed from the saved per-seed values. No mean changed.
+
+## M15 - How does a rule lose its pattern? (Phase 4; written 2026-12-30, before any E or F rule was finished)
+
+The user approved working past Gate 3 overnight. Descriptive case study of two rules, not a test over seeds: it cannot by itself explain a method difference.
+- **Rules.** Collapsing: the forming D rule (`backprop_spots`) with the highest fraction of right patterns at 1 T, ties by score at 1 T. Lasting: among E and F rules that form
+  and keep to 16 T, the one with the highest score at 1 T (same trainer, so the closest match); if there is none, the `spots_b600` rule with the median test fitness.
+- **Run.** 16 fresh inits (seed 31), 64 x 64, 16 T, state looked at every 32 updates.
+- **Onset**: first time at or after 1 T from which the median score stays below 80 % of its value at 1 T.
+- **Which channel first**: per channel, the mean and spatial SD of each look, in units of their SD over the inits between 0.75 and 1.25 T (at least 0.02). A channel has drifted from the first look
+  after 1 T at which the median over inits of the larger of the two is above 3 for the rest of the run. Report the order, and whether hidden channels go before the pigment.
+- **Checkerboard**: share of a channel's non-DC power within the outer ring (radius above 0.8 of the Nyquist frequency). "Grows" = the median share, in any channel, at least doubles from 1 T
+  AND exceeds 0.10 at or before the onset in the collapsing rule, and no channel does so within 16 T in the lasting rule.
+- **Swap** (collapsing rule only): E = state at 1 T, L = state at onset + 2 T (at most 16 T). Four starts: E, L, pigment of E with hidden channels of L, pigment of L with hidden channels of E; 2 T more each.
+  "The hidden state carries the collapse" = both mixed starts end nearer (median score) to the run that gave their hidden channels than to the one that gave their pigment. If E itself falls below 80 % within
+  these 2 T, or L is not below 80 % of E at the start, the swap is not interpretable and is reported as such.
+
+### M13 results (2026-12-30)
+
+Main outcome, every trained seed. "Keeps" = at least 75 % of 16 inits right at 16 T. Flatness and drift: median over forming rules.
+
+| condition | seeds | form | form and keep to 16 T | flatness 8 % | vs D, Fisher p |
+|---|---|---|---|---|---|
+| D backprop | 10 | 6 (1, 4, 5, 7, 8, 9) | 3 (5, 7, 9) | 0.91 | |
+| E backprop + pool | 5 | 5 | 4 (0, 2, 3, 4) | 0.61 | 0.12 |
+| F backprop + 8 % weight noise | 5 | 5 | 4 (0, 1, 2, 4) | 0.99 | 0.12 |
+| B OpenAI-ES, sigma 0.01 | 5 | 5 | 4 (1, 2, 3, 4) | 0.94 | 0.12 |
+| A OpenAI-ES, sigma 0.05 | 5 | 5 | 4 (0, 2, 3, 4) | 0.97 | 0.12 |
+| C CMA-ES | 5 | 5 | 5 | 0.95 | 0.026 (one of five comparisons, not corrected) |
+
+Every rule that keeps its spots to 16 T also keeps them to 64 T.
+
+- **Registered verdict on H1: undecided.** F is flatter than D (forming rules, one-sided p 0.002) and keeps more often (4/5 against 3/10), but Fisher p = 0.12, and flatness
+  against drift within methods gives rho -0.14, p 0.48 (expected sign, not significant). Two of the four conditions for "supported" fail; no condition for "not supported" holds.
+- With score at 1 T partialled out the within-method relation is rho -0.44, p 0.028 (this version of the test rejects somewhat too often, see the M13 analysis-code note; it was not the registered test).
+  Against retention at 16 T: rho -0.21, p 0.30. The answer depends on the measure, so no claim is made from it.
+- **Against H1 as a general explanation:** E has the least flat rules of all conditions (median 0.61) and still 4 of 5 keep their spots.
+- **The premise of the question is weaker than the pilot said.** The pilot had 0 of 3 backprop rules lasting (seeds 0-2). With 10 seeds, 3 keep their spots to 64 T, and among forming rules F against D is 4/5 against 3/6 (p 0.55).
+  "Rules trained by backprop destroy their pattern" is not true in general: 7 of 10 fail, 4 because they never form spots and 3 because they lose them.
+- D and F have the same learning rate (0.004, chosen by the same tuning), so their only difference is the noise. E uses 0.002.
+
+### M15 results (2026-12-30), two rules, descriptive
+
+Collapsing: `backprop_spots/1`. Lasting: `backprop_pool/4`.
+- Onset of the collapse: 4.6 T. The pigment drifts first (4.0 T), then hidden channel 1 (4.25 T), 4 (10.4 T), 5 (13.25 T): hidden channels do not go before the pigment.
+- The lasting rule also drifts by the same criterion (pigment from 1.6 T) without losing its pattern, so drift alone does not mean collapse.
+- Checkerboard modes do not grow before the onset (one hidden channel only, from 13.6 T): not the cause here.
+- Swap, scores 2 T later: early state 0.64, late state 0.50, early pigment with late hidden channels 0.48, late pigment with early hidden channels 0.52.
+  "The hidden state carries the collapse" is **false** by the registered rule: both mixed states end near the late one, so either half of the late state is enough.
+
+### F at 3 % and 15 % weight noise: start (written before they are trained)
+
+Phase 3 used 5.9 of 12 GPU hours, so the two arms that were conditional on time are run: seeds 0-4 each, learning rate 0.004 as in D and F at 8 % (no new tuning), otherwise identical.
+Descriptive only: counts "forms and keeps to 16 T", flatness and score per seed at 0, 3, 8, 15 %. They do **not** change the registered verdict. No further seeds for any arm, to avoid stopping when a p-value looks good.
+The M14 baselines were started beside the last D seeds instead of after M13; they do not depend on its result.
+
+### F at 3 % and 15 % weight noise: results (descriptive, verdict unchanged)
+
+| weight noise | seeds | form | keep to 16 T | keep to 64 T | median flatness of forming rules | mean score at 1 T, all seeds |
+|---|---|---|---|---|---|---|
+| 3 % | 5 | 5 | 4 (0, 1, 2, 4) | 3 (0, 1, 2) | 0.87 | 0.67 |
+| 15 % | 5 | 4 (0, 2, 3, 4) | 2 (0, 4) | 1 (4) | 0.98 | 0.54 |
+
+- For comparison: no noise 3/10 keep, flatness 0.91; 8 % noise 4/5 keep, flatness 0.99.
+- Lasting does not follow flatness across the noise levels: at 3 % the rules are not flatter than without noise, yet 4 of 5 last; at 15 % they are flatter, yet 2 of 5 last.
+  This does not support H1, but the counts are small and no test was registered. H1 stays **undecided**.
+- No further seeds are run. Every seed: `results/m13_noise/table.md`.
+
+### M14.2 follow-up: can the RD-constrained rule make spots at all? (written before it is run)
+
+Added after seeing seeds 0-3 of `spots_rd_b600` (test fitness v3 0.19-0.21, searches flat from about generation 300), so exploratory. A low score can mean that the rule
+type cannot make spots, or that the search does not find them. Test: 1,024 random members of a hand-built activator-inhibitor family that is an exact subset of
+the searched network; the best one on 2 starts is scored on 16 fresh starts. If its test fitness v3 is above the best searched seed, the failure is one of the
+search and not of the rule type. If not, nothing is concluded (the family is small). One run, ranges fixed in `m14_rd_capacity.py`.
+
+**Result.** Best of 1,024: selection 0.444, test fitness v3 **0.451** on 16 fresh starts, against 0.206 for the best of the evolved seeds 0-3; 1.1 % of the random
+members exceed 0.206. By the rule above, the low score of `spots_rd_b600` is a failure of the **search** (OpenAI-ES, these settings, this parametrisation), not a
+limit of the rule type. It must not be reported as "reaction-diffusion rules cannot do it". The hand-built family contains prior knowledge, so this is
+not a fair comparison of methods. Saved in `results/m14_baselines/rd_capacity.json`.
+
+### M14 results (2026-12-30)
+
+- **M14.1** Swift-Hohenberg, spots: v2 0.873-0.902, v3 0.897-0.928, binarised 0.706-0.719 over 6 settings. Labyrinth with g = 0: v2 0.10 / 0.23 / 0.42, classified as stripes.
+- **M14.4** Optimised Gray-Scott, seeds 0-4: v2 0.829, 0.866, 0.896, 0.864, 0.897. Not above the preset (0.90).
+- **M14.3** Without Sobel inputs, test fitness v3 0.524, 0.541, 0.548, 0.528, 0.524 against 0.566, 0.376, 0.566, 0.557, 0.561: difference +0.008, 95 % Welch interval
+  [-0.095, 0.111], exact permutation p = 1.0. No difference shown. 5/5 form and last to 64 T.
+- **M14.2** RD-constrained, 0.191, 0.192, 0.206, 0.204, 0.223: difference -0.322 [-0.425, -0.219], p = 0.008. The hypothesis is **false** for this search. 1/5 form (seed 4),
+  0/5 last to 16 T. The hand-built rule (0.451) is also above seed 4, so the conclusion of the follow-up stands.
+- The interval method (Welch) was not named in the plan; it was chosen when the comparison was written, after the training scores were known.
+- GPU time after Gate 1: about 11 h by wall clock (limit 12).
+
+### Gate 3
+
+Approved by the user on 2026-12-30, with H1 undecided. No push, merge or publication was approved with it.
+
+### First test run on GitHub (2026-12-30)
+
+85 of 86 tests passed on Linux. `test_population_batching_matches_individual_runs` failed: with its large random weights a 1e-7 difference grows about 10,000-fold in
+10 steps, so rounding differs visibly between CPUs. It now compares every one of the 10 steps from the same state, with the same tolerance. No model code changed.

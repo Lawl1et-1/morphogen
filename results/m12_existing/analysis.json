@@ -1,0 +1,206 @@
+{
+  "ceiling": {
+    "share_above_0.95": 0.8889,
+    "n": 36,
+    "measure": "drift"
+  },
+  "within, all methods, flatness 8 % vs drift": {
+    "rho": -0.4127,
+    "p": 0.0163,
+    "groups": 3,
+    "per_group": [
+      -0.2386,
+      -0.6,
+      -0.6294
+    ]
+  },
+  "within, all methods, flatness 8 % vs drift, score at 1 T partialled out": {
+    "rho": -0.1954,
+    "p": 0.2707,
+    "groups": 3,
+    "per_group": [
+      0.0232,
+      -0.603,
+      -0.4048
+    ]
+  },
+  "within, all methods, flatness 8 % vs retention16": {
+    "rho": 0.2613,
+    "p": 0.1387,
+    "groups": 3,
+    "per_group": [
+      0.0158,
+      0.2,
+      0.6853
+    ]
+  },
+  "within, all methods, flatness 8 % vs retention16, score at 1 T partialled out": {
+    "rho": 0.2734,
+    "p": 0.1203,
+    "groups": 3,
+    "per_group": [
+      0.0623,
+      0.2121,
+      0.6413
+    ]
+  },
+  "within, all methods, bimodality vs drift": {
+    "rho": -0.3631,
+    "p": 0.0343,
+    "groups": 3,
+    "per_group": [
+      -0.1982,
+      0.3,
+      -0.8741
+    ]
+  },
+  "within, all methods, clamped vs drift": {
+    "rho": 0.4807,
+    "p": 0.0034,
+    "groups": 3,
+    "per_group": [
+      0.5053,
+      0.0,
+      0.6154
+    ]
+  },
+  "within, all methods, weight_rms vs drift": {
+    "rho": -0.2529,
+    "p": 0.1513,
+    "groups": 3,
+    "per_group": [
+      0.2544,
+      -1.0,
+      -0.8112
+    ]
+  },
+  "within, evolution only, flatness 8 % vs drift": {
+    "rho": -0.4127,
+    "p": 0.0163,
+    "groups": 3,
+    "per_group": [
+      -0.2386,
+      -0.6,
+      -0.6294
+    ]
+  },
+  "within, evolution only, flatness 8 % vs drift, score at 1 T partialled out": {
+    "rho": -0.1954,
+    "p": 0.2707,
+    "groups": 3,
+    "per_group": [
+      0.0232,
+      -0.603,
+      -0.4048
+    ]
+  },
+  "within, evolution only, flatness 8 % vs retention16": {
+    "rho": 0.2613,
+    "p": 0.1387,
+    "groups": 3,
+    "per_group": [
+      0.0158,
+      0.2,
+      0.6853
+    ]
+  },
+  "within, evolution only, flatness 8 % vs retention16, score at 1 T partialled out": {
+    "rho": 0.2734,
+    "p": 0.1203,
+    "groups": 3,
+    "per_group": [
+      0.0623,
+      0.2121,
+      0.6413
+    ]
+  },
+  "within, evolution only, bimodality vs drift": {
+    "rho": -0.3631,
+    "p": 0.0343,
+    "groups": 3,
+    "per_group": [
+      -0.1982,
+      0.3,
+      -0.8741
+    ]
+  },
+  "within, evolution only, clamped vs drift": {
+    "rho": 0.4807,
+    "p": 0.0034,
+    "groups": 3,
+    "per_group": [
+      0.5053,
+      0.0,
+      0.6154
+    ]
+  },
+  "within, evolution only, weight_rms vs drift": {
+    "rho": -0.2529,
+    "p": 0.1513,
+    "groups": 3,
+    "per_group": [
+      0.2544,
+      -1.0,
+      -0.8112
+    ]
+  },
+  "within, backprop only, flatness 8 % vs drift": {
+    "rho": null,
+    "p": null,
+    "groups": 0
+  },
+  "within, backprop only, flatness 8 % vs drift, score at 1 T partialled out": {
+    "rho": null,
+    "p": null,
+    "groups": 0
+  },
+  "within, backprop only, flatness 8 % vs retention16": {
+    "rho": null,
+    "p": null,
+    "groups": 0
+  },
+  "within, backprop only, flatness 8 % vs retention16, score at 1 T partialled out": {
+    "rho": null,
+    "p": null,
+    "groups": 0
+  },
+  "within, backprop only, bimodality vs drift": {
+    "rho": null,
+    "p": null,
+    "groups": 0
+  },
+  "within, backprop only, clamped vs drift": {
+    "rho": null,
+    "p": null,
+    "groups": 0
+  },
+  "within, backprop only, weight_rms vs drift": {
+    "rho": null,
+    "p": null,
+    "groups": 0
+  },
+  "pooled (not evidence by itself), flatness 8 % vs drift": {
+    "rho": -0.6358,
+    "p": 0.0,
+    "groups": 1,
+    "per_group": [
+      -0.6358
+    ]
+  },
+  "retention CI, forming, CMA-ES": [
+    1.1177,
+    1.1486
+  ],
+  "retention CI, forming, GA": [
+    0.9172,
+    1.0615
+  ],
+  "retention CI, forming, OpenAI-ES": [
+    0.8478,
+    1.0571
+  ],
+  "retention CI, forming, backprop": [
+    0.017,
+    0.6436
+  ]
+}

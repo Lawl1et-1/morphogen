@@ -1,0 +1,25 @@
+{
+  "name": "backprop_spots",
+  "seed": 7,
+  "algo": "adam_bptt",
+  "n_params": 656,
+  "selection_fitness": 0.26959145069122314,
+  "selected_at_gen": 100,
+  "test_fitness_mean": 0.2522575259208679,
+  "test_fitness_std": 0.03121905028820038,
+  "test_terms": {
+    "spec": 0.5071206092834473,
+    "bimodality": 0.8951677083969116,
+    "contrast_gate": 1.0,
+    "iso": 0.9173151254653931,
+    "topo": 0.6425946950912476,
+    "fill": 1.0,
+    "shape": 0.7954583168029785,
+    "stability": 0.8966745138168335,
+    "alive": 0.6218185424804688,
+    "score_T": 0.43494731187820435,
+    "score_T2": 0.4298246502876282
+  },
+  "wall_time_s": 4352.334169626236,
+  "evaluations": 3000
+}

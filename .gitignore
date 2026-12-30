@@ -27,3 +27,6 @@ results/m5_compare*/regeneration_reseed_*.gif
 *.pth
 *.ckpt
 results/runs/**/checkpoint.*
+
+# output of experiments/rebuild_figures.py
+results/rebuilt/

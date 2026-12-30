@@ -37,21 +37,55 @@ def train_step(nca, z, prep, gen, leak=0.1):
     return raw, leaky_clamp(raw, -nca.cfg.bound, nca.cfg.bound, leak)
 
 
-def soft_fitness(nca, tc, theta, n_init, gen):
-    """(P, B) differentiable fitness of P rules on fresh, independent initial conditions."""
+def soft_fitness(nca, tc, theta, n_init, gen, s0=None, t1=None):
+    """(P, B) differentiable fitness of P rules on fresh, independent initial conditions.
+    With `s0` (P, B, C, H, W): start there, score after `t1` and `t1 + extra_steps` updates, and also
+    return the final states (state-pool training)."""
     P = theta.shape[0]
     prep = nca.prepare(theta)
-    z = nca.to_internal(nca.init_state(P, n_init, tc.height, tc.width, generator=gen, shared=False))
+    t1 = t1 or tc.steps
+    z = nca.to_internal(nca.init_state(P, n_init, tc.height, tc.width, generator=gen, shared=False) if s0 is None else s0)
     vis = []
-    for t in range(1, tc.steps + tc.extra_steps + 1):
+    for t in range(1, t1 + tc.extra_steps + 1):
         raw, z = train_step(nca, z, prep, gen)
-        if t in (tc.steps, tc.steps + tc.extra_steps):
+        if t in (t1, t1 + tc.extra_steps):
             v = nca.to_public(z, P)[:, :, nca.cfg.visible[0]]
             vis.append(leaky_clamp01(v).reshape(P * n_init, tc.height, tc.width))
     s1, s2 = (soft_pattern_score(x, tc.target, tc.wavelength, tc.fitness_version) for x in vis)
     stab = (1 - (vis[1] - vis[0]).abs().mean((-2, -1)) / 0.3).clamp(0, 1)
     f = (0.5 * (s1 + s2) * (0.4 + 0.6 * stab)).reshape(P, n_init)
-    return f * soft_alive(nca.to_public(raw, P), nca.cfg.bound)
+    f = f * soft_alive(nca.to_public(raw, P), nca.cfg.bound)
+    return f if s0 is None else (f, nca.to_public(z.detach(), P))
+
+
+def perturb_weights(theta, level, gen):
+    """theta + Gaussian noise of `level` times each rule's own weight RMS (gradient flows to theta)."""
+    rms = theta.detach().pow(2).mean(1, keepdim=True).sqrt()
+    return theta + level * rms * torch.randn(theta.shape, generator=gen, device=theta.device)
+
+
+class StatePool:
+    """Growing-NCA training pool (Mordvintsev et al. 2020): every step continues stored states, so rules
+    are trained on patterns many formation times old. The worst sample of each batch restarts from noise."""
+
+    def __init__(self, nca, tc, P, size, gen):
+        self.nca, self.tc, self.gen = nca, tc, gen
+        self.s = nca.init_state(P, size, tc.height, tc.width, generator=gen, shared=False)
+
+    @torch.no_grad()
+    def sample(self, B):
+        P, n = self.s.shape[:2]
+        idx = torch.rand(P, n, generator=self.gen, device=self.s.device).argsort(1)[:, :B]
+        s = self.s[torch.arange(P, device=idx.device)[:, None], idx].clone()
+        v = self.nca.visible(s).flatten(0, 1)
+        worst = soft_pattern_score(v, self.tc.target, self.tc.wavelength, self.tc.fitness_version).view(P, B).nan_to_num(-1).argmin(1)
+        s[torch.arange(P), worst.cpu()] = self.nca.init_state(P, 1, *s.shape[-2:], generator=self.gen, shared=False)[:, 0]
+        return idx, s
+
+    def store(self, idx, s):
+        fresh = self.nca.init_state(*s.shape[:2], *s.shape[-2:], generator=self.gen, shared=False)
+        ok = torch.isfinite(s).flatten(2).all(2)[:, :, None, None, None]
+        self.s[torch.arange(len(idx), device=idx.device)[:, None], idx] = torch.where(ok, s, fresh)
 
 
 def main(argv=None):
@@ -68,6 +102,8 @@ def main(argv=None):
     ap.add_argument("--save", type=int, default=1)
     ap.add_argument("--recover", action="store_true", help="after a collapse (selection fitness below "
                     "half of the best) go back to the best rule and halve the learning rate of that seed")
+    ap.add_argument("--weight-noise", type=float, default=0.0, help="Gaussian noise on the weights in every step, relative to their RMS")
+    ap.add_argument("--pool", type=int, default=0, help="state pool of this size per rule, first score after 64-192 updates")
     ap.add_argument("--stop-after", type=int, default=None, help="stop at this iteration (tests the resume)")
     a = ap.parse_args(argv)
     dev = get_device()
@@ -77,6 +113,9 @@ def main(argv=None):
     cfg["backprop"] = {k: v for k, v in vars(a).items() if k not in ("seeds", "save", "name", "stop_after")}
     if not a.recover:
         del cfg["backprop"]["recover"]
+    for k in ("weight_noise", "pool"):  # absent from the config when unused, as in the first runs
+        if not getattr(a, k):
+            del cfg["backprop"][k]
     nca, task = build(cfg, dev)
     P = len(a.seeds)
     lrs = torch.tensor(a.lrs * P if len(a.lrs) == 1 else a.lrs, device=dev)[:, None]
@@ -85,12 +124,14 @@ def main(argv=None):
         nca.n_params, generator=torch.Generator().manual_seed(s)) for s in a.seeds]).to(dev)
     theta.requires_grad_()
     gen = torch.Generator(device=dev).manual_seed(12345 + sum(a.seeds))
+    pool = StatePool(nca, task.cfg, P, a.pool, gen) if a.pool else None
     m, v = torch.zeros_like(theta), torch.zeros_like(theta)
     best = [{"fitness": -np.inf, "theta": None, "gen": -1} for _ in a.seeds]
     hist = [{"iter": [], "soft": [], "select_gen": [], "select_fit": [], "grad_norm": []} for _ in a.seeds]
     it0, t0 = 0, time.time()
     lr_scale = torch.ones(len(a.seeds), 1, device=dev)
-    ckpt = RESULTS / "runs" / a.name / "checkpoint.pt"  # an interrupted run continues from here
+    # an interrupted run continues from here; one file per batch of seeds
+    ckpt = RESULTS / "runs" / a.name / f"checkpoint.{'-'.join(map(str, a.seeds))}.pt"
     if a.save and ckpt.exists():
         c = torch.load(ckpt, map_location=dev, weights_only=False)
         if c["cfg"] != cfg or c["seeds"] != a.seeds:
@@ -99,9 +140,19 @@ def main(argv=None):
         gen.set_state(c["gen"].cpu())
         m, v, best, hist, it0, t0 = c["m"], c["v"], c["best"], c["hist"], c["it"], t0 - c["elapsed"]
         lr_scale = c.get("lr_scale", lr_scale).to(dev)
+        if pool:
+            pool.s = c["pool"].to(dev)
         print(f"resumed from the checkpoint at iteration {it0}", flush=True)
     for it in range(it0 + 1, a.iters + 1):
-        f = soft_fitness(nca, task.cfg, theta, a.n_init, gen).mean(1)
+        th_step = perturb_weights(theta, a.weight_noise, gen) if a.weight_noise else theta
+        if pool:
+            idx, s0 = pool.sample(a.n_init)
+            t1 = int(torch.randint(64, 193, (1,), generator=gen, device=dev))  # mean 128, as the fixed horizon
+            f, s_end = soft_fitness(nca, task.cfg, th_step, a.n_init, gen, s0, t1)
+            pool.store(idx, s_end)
+            f = f.mean(1)
+        else:
+            f = soft_fitness(nca, task.cfg, th_step, a.n_init, gen).mean(1)
         (grad,) = torch.autograd.grad(-f.sum(), theta)
         with torch.no_grad():
             gn = grad.norm(dim=1, keepdim=True)
@@ -138,12 +189,12 @@ def main(argv=None):
                 ckpt.parent.mkdir(parents=True, exist_ok=True)
                 torch.save({"cfg": cfg, "seeds": a.seeds, "theta": theta.detach(), "m": m, "v": v, "lr_scale": lr_scale,
                             "best": best, "hist": hist, "it": it, "elapsed": time.time() - t0,
-                            "gen": gen.get_state()}, str(ckpt) + ".tmp")
+                            "gen": gen.get_state(), "pool": pool.s if pool else None}, str(ckpt) + ".tmp")
                 os.replace(str(ckpt) + ".tmp", ckpt)
             if a.stop_after and it >= a.stop_after:
                 return
     if not a.save:
-        return
+        return best
     for i, s in enumerate(a.seeds):
         out = RESULTS / "runs" / a.name / f"seed{s}"
         out.mkdir(parents=True, exist_ok=True)
