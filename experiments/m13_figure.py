@@ -20,7 +20,7 @@ from morphogen.runs import load_run  # noqa: E402
 from morphogen.utils import RESULTS, get_device, load_json, seed_everything  # noqa: E402
 
 SRC = OUT = RESULTS / "m13_main"
-SHOW = ("backprop_spots", "backprop_noise08", "backprop_pool", "spots_b600")
+SHOW = (("backprop_spots", False), ("backprop_spots", True), ("backprop_pool", True), ("backprop_noise08", True), ("spots_b600", True))
 NAMES = {"backprop_spots": "backprop", "backprop_pool": "backprop\n+ state pool",
          "backprop_noise08": "backprop\n+ weight noise", "spots_oes_s001": "OpenAI-ES\nσ 0.01",
          "spots_b600": "OpenAI-ES\nσ 0.05", "spots_cma_b600": "CMA-ES"}
@@ -29,22 +29,22 @@ COLOUR = {"backprop_spots": "#c0392b", "backprop_noise08": "#e08a1e", "backprop_
 TIMES = (1, 4, 16)
 
 
-def typical(S, run):
-    """The forming seed with the median score at 1 T (the lower one of two), so nothing is hand-picked."""
-    g = sorted((k for k, s in S.items() if k.split("/")[0] == run and s["forms"]), key=lambda k: S[k]["score"]["1"])
-    return g[(len(g) - 1) // 2] if g else None
+def best(S, run, keeps):
+    """Among the forming rules of a run that keep (or lose) their pattern: highest score at 1 T."""
+    g = [k for k, s in S.items() if k.split("/")[0] == run and s["forms"] and bool(s["keeps16"]) == keeps]
+    return max(g, key=lambda k: S[k]["score"]["1"]) if g else None
 
 
 def main():
     seed_everything(0)
     dev, S, P = get_device(), load_json(SRC / "summary.json"), load_json(SRC / "persist.json")
     runs = [r for r in NAMES if r in COND and any(k.startswith(r + "/") for k in S)]
-    fig = plt.figure(figsize=(12.5, 6.4))
-    left, right = fig.subfigures(1, 2, width_ratios=[1, 1.45])
-    shown = [(r, typical(S, r)) for r in SHOW]
-    shown = [(r, k) for r, k in shown if k]
+    fig = plt.figure(figsize=(12.5, 8), layout="constrained")
+    left, right = fig.subfigures(1, 2, width_ratios=[1, 1.6])
+    shown = [(r, best(S, r, keeps), "keeps" if keeps else "loses") for r, keeps in SHOW]
+    shown = [x for x in shown if x[1]]
     ax = left.subplots(len(shown), len(TIMES), squeeze=False)
-    for i, (run, key) in enumerate(shown):
+    for i, (run, key, what) in enumerate(shown):
         sd = key.split("/")[1]
         _, nca, task, theta = load_run(RESULTS / "runs" / run / f"seed{sd}", dev)
         T = task.cfg.steps + task.cfg.extra_steps
@@ -58,8 +58,8 @@ def main():
                 ax[i, j].set_xticks([]), ax[i, j].set_yticks([])
                 if i == 0:
                     ax[i, j].set_title(f"{k} T", fontsize=9)
-        ax[i, 0].set_ylabel(f"{NAMES[run]}\nseed {sd}", fontsize=8)
-    left.suptitle("a  Median forming rule, left running", fontsize=10)
+        ax[i, 0].set_ylabel(f"{NAMES[run]}\nseed {sd}, {what}", fontsize=8)
+    left.suptitle("a  Best-scoring rule of each kind, left running", fontsize=10)
     b, c = right.subplots(2, 1)
     for i, run in enumerate(runs):
         ks = [k for k in S if k.split("/")[0] == run]
