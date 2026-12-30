@@ -533,3 +533,8 @@ Added after seeing seeds 0-3 of `spots_rd_b600` (test fitness v3 0.19-0.21, sear
 type cannot make spots, or that the search does not find them. Test: 1,024 random members of a hand-built activator-inhibitor family that is an exact subset of
 the searched network; the best one on 2 starts is scored on 16 fresh starts. If its test fitness v3 is above the best searched seed, the failure is one of the
 search and not of the rule type. If not, nothing is concluded (the family is small). One run, ranges fixed in `m14_rd_capacity.py`.
+
+**Result.** Best of 1,024: selection 0.444, test fitness v3 **0.451** on 16 fresh starts, against 0.206 for the best of the evolved seeds 0-3; 1.1 % of the random
+members exceed 0.206. By the rule above, the low score of `spots_rd_b600` is a failure of the **search** (OpenAI-ES, these settings, this parametrisation), not a
+limit of the rule type. It must not be reported as "reaction-diffusion rules cannot do it". The hand-built family contains prior knowledge, so this is
+not a fair comparison of methods. Saved in `results/m14_baselines/rd_capacity.json`.
