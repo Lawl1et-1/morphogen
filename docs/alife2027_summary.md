@@ -1,7 +1,7 @@
 <!-- DRAFT for the ALIFE 2027 "Research Summary" track: at most 2 pages without references, not anonymised, due 21 February 2027.
      The official template was not out on 2026-12-30. Fields in [brackets] are for the human authors. -->
 
-# Flat weights do not explain which neural cellular automata keep their pattern
+# Which neural cellular automata keep their pattern? A test of the flatness explanation
 
 **Authors:** [names] · **Affiliations:** [affiliations] · **Contact:** [corresponding author] · **Contributions:** [who did what]
 
@@ -42,12 +42,13 @@ was the number of lasting rules with and without weight noise (Fisher's exact te
 
 **Flatness is not supported as the explanation, and not ruled out.** Weight noise made rules flatter (one-sided permutation p = 0.002).
 More of them lasted (4 of 5 against 3 of 10), but not significantly (p = 0.12). Within training methods, flatness did not track drift
-(rho = −0.14, p = 0.48). By the rule fixed in advance, H1 is *undecided*. Flatness is clearly not necessary: the state-pool rules
-were the least flat and lasted in 4 of 5 seeds.
+(rho = −0.14, p = 0.48). By the rule fixed in advance, H1 is *undecided*. By this measure flatness is not necessary: the
+state-pool rules were the least flat and lasted in 4 of 5 seeds.
 
 **The starting observation was too strong.** Three pilot seeds of plain backpropagation all failed. Of ten seeds, three last to at least
-64 T. Four others never form spots and three form them and lose them. Two small changes to backpropagation gave lasting rules about as
-often as evolution did. The training procedure therefore matters more than whether gradients are used.
+64 T. Four others never form spots and three form them and lose them. With either of two small
+changes, backpropagation gave lasting rules in 4 of 5 seeds, the same count as OpenAI-ES. Losing the pattern is therefore not a general
+property of training by gradients.
 
 **Snapshot scores are not enough.** Filtered and thresholded noise, with no dynamics at all, scores 0.62 on spots, as much as
 the evolved rules (0.63). Forming, keeping and re-forming a pattern has to be tested directly; 13 of 15 evolved rules for spots, stripes

@@ -21,7 +21,8 @@ and that flatness makes patterns last.
 
 ## Findings
 
-**1. Lasting depends on how a rule is trained, not simply on evolution against backpropagation.** "Lasts" means that at least
+**1. Losing the pattern is not a general property of backpropagation.** With a state pool or weight noise, rules trained by
+backpropagation last as often as those from OpenAI-ES. "Lasts" means that at least
 12 of 16 starts from noise show spots at 1 T and still do at 16 T.
 
 | training, spots, same network | seeds | form spots | form and last | score at 1 T | flatness |
@@ -39,8 +40,8 @@ corrected). An early pilot with 3 seeds suggested that backpropagation always lo
 
 **2. Flatness is not shown to be the reason. H1 is undecided.** Weight noise did make rules flatter (p = 0.002), and more of them
 last (4 of 5 against 3 of 10), but this is not significant (p = 0.12), and within training methods flatness does not track drift
-(rho = −0.14, p = 0.48). The state-pool rules are the least flat of all and still last in 4 of 5 seeds, so flatness is not
-necessary.
+(rho = −0.14, p = 0.48). The state-pool rules are the least flat of all and still last in 4 of 5 seeds, so by this
+measure flatness is not necessary.
 
 **3. Evolved rules form, keep and re-form patterns from local dynamics; the snapshot score alone does not show this.** Filtered,
 thresholded noise that never went through any dynamics scores 0.62 / 0.78 / 0.71 on spots / stripes / labyrinths; the evolved
