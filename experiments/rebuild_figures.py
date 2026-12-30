@@ -1,10 +1,11 @@
-"""Rebuild every figure from the saved measurements and saved rules, without training anything.
+"""Rebuild the figures of the README and docs from the saved measurements and saved rules, without training anything.
 
     python experiments/rebuild_figures.py                 # writes to results/rebuilt/
     python experiments/rebuild_figures.py --only main budget
 
 Nothing under results/ is overwritten except results/rebuilt/. Curves, bars and tables come from saved
 JSON files. Pictures of patterns are drawn by running the saved rules again.
+The CPU and the GPU draw different random numbers, so these pictures start from other noise on another device.
 """
 import argparse
 import importlib
@@ -58,11 +59,13 @@ def overview():
         m = mod("m8_figures", "figures", SUFFIX=suffix)
         m.hero(get_device())
         m.fitness_curves()
+        if suffix:
+            m.before_after(get_device())
 
 
 def before_after():
-    mod("m9_before_after", "figures").figure(load_json(RESULTS / "m9_before_after" / "results.json"),
-                                             load_json(RESULTS / "m9_fair_baseline" / "results.json"))
+    mod("m9_before_after", "m9_before_after").figure(load_json(RESULTS / "m9_before_after" / "results.json"),
+                                                     load_json(RESULTS / "m9_fair_baseline" / "results.json"))
 
 
 def budget():
@@ -90,6 +93,7 @@ if __name__ == "__main__":
     ap.add_argument("--only", nargs="*", choices=list(STEPS), default=list(STEPS))
     ap.add_argument("--clean", action="store_true", help="empty results/rebuilt/ first")
     a = ap.parse_args()
+    sys.argv = sys.argv[:1]  # some steps read the command line themselves
     if a.clean and ROOT.exists():
         shutil.rmtree(ROOT)
     failed = []
@@ -99,7 +103,7 @@ if __name__ == "__main__":
         try:
             STEPS[name]()
             print(f"{name}: done in {time.time() - t:.0f} s", flush=True)
-        except Exception:
+        except (Exception, SystemExit):
             traceback.print_exc()
             failed.append(name)
     print("written to", ROOT, "" if not failed else f"FAILED: {failed}")

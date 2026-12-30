@@ -89,7 +89,7 @@ python -m venv .venv
 .venv\Scripts\pip install -e .
 $env:PYTHONUTF8=1
 .venv\Scripts\python -m pytest -q
-.venv\Scripts\python experiments\rebuild_figures.py    # every figure from the saved results, no training
+.venv\Scripts\python experiments\rebuild_figures.py    # the figures from the saved results, no training
 .venv\Scripts\python -u experiments\evolve.py --config configs\spots.yaml --seeds 0 --name quickstart --set evo.generations=20
 ```
 

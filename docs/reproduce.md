@@ -80,8 +80,14 @@ These stages take hours on a GPU except where noted. Each one skips finished wor
 .venv\Scripts\python experiments\m14_baselines.py sh gs rules     # baselines on spots
 .venv\Scripts\python experiments\m15_collapse.py                  # how a pattern collapses
 .venv\Scripts\python experiments\m13_figure.py                    # main figure (about 1 min)
-.venv\Scripts\python experiments\rebuild_figures.py               # every figure, no training, into results/rebuilt/
+.venv\Scripts\python experiments\rebuild_figures.py               # figures, no training, into results/rebuilt/
 ```
+
+`rebuild_figures.py` covers every figure in the README and in `docs/`, except three that are written during training or by
+the regeneration test: `flag_v3/seeds.png`, `backprop_spots_recover/seed1/final.png` and `regeneration_flag.gif`. Curves and bars
+match the saved ones. Pictures of patterns match only on the same kind of device, because the CPU and the GPU draw different random
+numbers: the saved overview figures were drawn on the GPU, the main figure and the Gray-Scott gallery on the CPU. `before_after.png` shows
+the median seed of each run; for backpropagation this was chosen among 3 seeds when the saved figure was made, and is now chosen among 10.
 
 ### Options
 
