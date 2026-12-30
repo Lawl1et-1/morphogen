@@ -553,3 +553,8 @@ not a fair comparison of methods. Saved in `results/m14_baselines/rd_capacity.js
 ### Gate 3
 
 Approved by the user on 2026-12-30, with H1 undecided. No push, merge or publication was approved with it.
+
+### First test run on GitHub (2026-12-30)
+
+85 of 86 tests passed on Linux. `test_population_batching_matches_individual_runs` failed: with its large random weights a 1e-7 difference grows about 10,000-fold in
+10 steps, so rounding differs visibly between CPUs. It now compares every one of the 10 steps from the same state, with the same tolerance. No model code changed.

@@ -76,7 +76,7 @@ Every seed: [rules_comparison.json](../results/m14_baselines/rules_comparison.js
 - Why some rules last. The collapse study covers two rules.
 - Whether a flatness measure that is not relative to the score would behave differently; high-scoring rules have more to lose.
 - Persistence was studied on spots, with one network size, on one machine. "Shows spots" is a coarse automatic label.
-- Not done: weight noise with a state pool, OpenAI-ES with other σ, persistence on stripes and labyrinths. The CI workflow has never run on GitHub.
+- Not done: weight noise with a state pool, OpenAI-ES with other σ, persistence on stripes and labyrinths. The first test run on GitHub passed 85 of 86 tests; the failing test was sensitive to rounding and has been corrected.
 
 ## Reproduce
 
