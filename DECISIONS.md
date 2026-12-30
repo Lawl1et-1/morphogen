@@ -475,3 +475,42 @@ The user approved working past Gate 3 overnight. Descriptive case study of two r
 - **Swap** (collapsing rule only): E = state at 1 T, L = state at onset + 2 T (at most 16 T). Four starts: E, L, pigment of E with hidden channels of L, pigment of L with hidden channels of E; 2 T more each.
   "The hidden state carries the collapse" = both mixed starts end nearer (median score) to the run that gave their hidden channels than to the one that gave their pigment. If E itself falls below 80 % within
   these 2 T, or L is not below 80 % of E at the start, the swap is not interpretable and is reported as such.
+
+### M13 results (2026-12-30)
+
+Main outcome, every trained seed. "Keeps" = at least 75 % of 16 inits right at 16 T. Flatness and drift: median over forming rules.
+
+| condition | seeds | form | form and keep to 16 T | flatness 8 % | vs D, Fisher p |
+|---|---|---|---|---|---|
+| D backprop | 10 | 6 (1, 4, 5, 7, 8, 9) | 3 (5, 7, 9) | 0.91 | |
+| E backprop + pool | 5 | 5 | 4 (0, 2, 3, 4) | 0.61 | 0.12 |
+| F backprop + 8 % weight noise | 5 | 5 | 4 (0, 1, 2, 4) | 0.99 | 0.12 |
+| B OpenAI-ES, sigma 0.01 | 5 | 5 | 4 (1, 2, 3, 4) | 0.94 | 0.12 |
+| A OpenAI-ES, sigma 0.05 | 5 | 5 | 4 (0, 2, 3, 4) | 0.97 | 0.12 |
+| C CMA-ES | 5 | 5 | 5 | 0.95 | 0.026 (one of five comparisons, not corrected) |
+
+Every rule that keeps its spots to 16 T also keeps them to 64 T.
+
+- **Registered verdict on H1: undecided.** F is flatter than D (forming rules, one-sided p 0.002) and keeps more often (4/5 against 3/10), but Fisher p = 0.12, and flatness
+  against drift within methods gives rho -0.14, p 0.48 (expected sign, not significant). Two of the four conditions for "supported" fail; no condition for "not supported" holds.
+- With score at 1 T partialled out the within-method relation is rho -0.44, p 0.028 (this version of the test rejects somewhat too often, see the M13 analysis-code note; it was not the registered test).
+  Against retention at 16 T: rho -0.21, p 0.30. The answer depends on the measure, so no claim is made from it.
+- **Against H1 as a general explanation:** E has the least flat rules of all conditions (median 0.61) and still 4 of 5 keep their spots.
+- **The premise of the question is weaker than the pilot said.** The pilot had 0 of 3 backprop rules lasting (seeds 0-2). With 10 seeds, 3 keep their spots to 64 T, and among forming rules F against D is 4/5 against 3/6 (p 0.55).
+  "Rules trained by backprop destroy their pattern" is not true in general: 7 of 10 fail, 4 because they never form spots and 3 because they lose them.
+- D and F have the same learning rate (0.004, chosen by the same tuning), so their only difference is the noise. E uses 0.002.
+
+### M15 results (2026-12-30), two rules, descriptive
+
+Collapsing: `backprop_spots/1`. Lasting: `backprop_pool/4`.
+- Onset of the collapse: 4.6 T. The pigment drifts first (4.0 T), then hidden channel 1 (4.25 T), 4 (10.4 T), 5 (13.25 T): hidden channels do not go before the pigment.
+- The lasting rule also drifts by the same criterion (pigment from 1.6 T) without losing its pattern, so drift alone does not mean collapse.
+- Checkerboard modes do not grow before the onset (one hidden channel only, from 13.6 T): not the cause here.
+- Swap, scores 2 T later: early state 0.64, late state 0.50, early pigment with late hidden channels 0.48, late pigment with early hidden channels 0.52.
+  "The hidden state carries the collapse" is **false** by the registered rule: both mixed states end near the late one, so either half of the late state is enough.
+
+### F at 3 % and 15 % weight noise: start (written before they are trained)
+
+Phase 3 used 5.9 of 12 GPU hours, so the two arms that were conditional on time are run: seeds 0-4 each, learning rate 0.004 as in D and F at 8 % (no new tuning), otherwise identical.
+Descriptive only: counts "forms and keeps to 16 T", flatness and score per seed at 0, 3, 8, 15 %. They do **not** change the registered verdict. No further seeds for any arm, to avoid stopping when a p-value looks good.
+The M14 baselines were started beside the last D seeds instead of after M13; they do not depend on its result.
