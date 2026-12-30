@@ -21,27 +21,31 @@ and that flatness makes patterns last.
 
 ## Findings
 
-**1. Losing the pattern is not a general property of backpropagation.** With a state pool or weight noise, rules trained by
-backpropagation last as often as those from OpenAI-ES. "Lasts" means that at least
+**1. Losing the pattern is not a general property of backpropagation.** With a state pool, or with 3 % or 8 % weight noise, rules
+trained by backpropagation last as often as those from OpenAI-ES; with 15 % noise only 2 of 5 do. "Lasts" means that at least
 12 of 16 starts from noise show spots at 1 T and still do at 16 T.
 
 | training, spots, same network | seeds | form spots | form and last | score at 1 T | flatness |
 |---|---|---|---|---|---|
 | backpropagation | 10 | 6 | **3** | 0.49 ± 0.15 | 0.91 |
 | backpropagation + state pool | 5 | 5 | **4** | 0.76 ± 0.14 | 0.61 |
+| backpropagation + 3 % weight noise † | 5 | 5 | **4** | 0.67 ± 0.12 | 0.87 |
 | backpropagation + 8 % weight noise | 5 | 5 | **4** | 0.61 ± 0.08 | 0.99 |
+| backpropagation + 15 % weight noise † | 5 | 4 | **2** | 0.54 ± 0.07 | 0.98 |
 | OpenAI-ES, σ 0.01 | 5 | 5 | **4** | 0.58 ± 0.07 | 0.94 |
 | OpenAI-ES, σ 0.05 | 5 | 5 | **4** | 0.63 ± 0.05 | 0.97 |
 | CMA-ES | 5 | 5 | **5** | 0.61 ± 0.02 | 0.95 |
 
 Score: v2, mean ± sample SD over all seeds. Flatness: share of the score kept under 8 % weight noise, median over forming rules.
+† Added after the main test, descriptive only; not in the figure or in any p-value.
 The samples are small: only CMA-ES against plain backpropagation has p < 0.05 (Fisher, p = 0.026, one of five comparisons, not
 corrected). An early pilot with 3 seeds suggested that backpropagation always loses the pattern. With 10 seeds that is wrong.
 
 **2. Flatness is not shown to be the reason. H1 is undecided.** Weight noise did make rules flatter (p = 0.002), and more of them
 last (4 of 5 against 3 of 10), but this is not significant (p = 0.12), and within training methods flatness does not track drift
 (rho = −0.14, p = 0.48). The state-pool rules are the least flat of all and still last in 4 of 5 seeds, so by this
-measure flatness is not necessary.
+measure flatness is not necessary. Nor does lasting follow flatness across noise levels: 3 % noise gives rules no flatter than
+plain backpropagation, and 4 of 5 last; 15 % gives flatter rules, and 2 of 5 last.
 
 **3. Evolved rules form, keep and re-form patterns from local dynamics; the snapshot score alone does not show this.** Filtered,
 thresholded noise that never went through any dynamics scores 0.62 / 0.78 / 0.71 on spots / stripes / labyrinths; the evolved

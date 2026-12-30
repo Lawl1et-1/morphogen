@@ -29,12 +29,14 @@ was the number of lasting rules with and without weight noise (Fisher's exact te
 |---|---|---|---|---|---|
 | backpropagation | 10 | 6 | 3 | 0.91 | 0.49 ± 0.15 |
 | + state pool | 5 | 5 | 4 | 0.61 | 0.76 ± 0.14 |
+| + 3 % weight noise † | 5 | 5 | 4 | 0.87 | 0.67 ± 0.12 |
 | + 8 % weight noise | 5 | 5 | 4 | 0.99 | 0.61 ± 0.08 |
+| + 15 % weight noise † | 5 | 4 | 2 | 0.98 | 0.54 ± 0.07 |
 | OpenAI-ES, σ 0.01 | 5 | 5 | 4 | 0.94 | 0.58 ± 0.07 |
 | OpenAI-ES, σ 0.05 | 5 | 5 | 4 | 0.97 | 0.63 ± 0.05 |
 | CMA-ES | 5 | 5 | 5 | 0.95 | 0.61 ± 0.02 |
 
-*Flatness: median over forming rules. Score: mean ± sample SD over all seeds.*
+*Flatness: median over forming rules. Score: mean ± sample SD over all seeds. † Added after the main test, descriptive only.*
 
 ![Main figure](../results/m13_main/main_figure.png)
 
@@ -43,11 +45,11 @@ was the number of lasting rules with and without weight noise (Fisher's exact te
 **Flatness is not supported as the explanation, and not ruled out.** Weight noise made rules flatter (one-sided permutation p = 0.002).
 More of them lasted (4 of 5 against 3 of 10), but not significantly (p = 0.12). Within training methods, flatness did not track drift
 (rho = −0.14, p = 0.48). By the rule fixed in advance, H1 is *undecided*. By this measure flatness is not necessary: the
-state-pool rules were the least flat and lasted in 4 of 5 seeds.
+state-pool rules were the least flat and lasted in 4 of 5 seeds. Lasting did not follow flatness across noise levels either: with 3 % noise rules were no flatter than without, and
+4 of 5 lasted; with 15 % they were flatter, and 2 of 5 lasted.
 
 **The starting observation was too strong.** Three pilot seeds of plain backpropagation all failed. Of ten seeds, three last to at least
-64 T. Four others never form spots and three form them and lose them. With either of two small
-changes, backpropagation gave lasting rules in 4 of 5 seeds, the same count as OpenAI-ES. Losing the pattern is therefore not a general
+64 T. Four others never form spots and three form them and lose them. With a state pool or 8 % weight noise, backpropagation gave lasting rules in 4 of 5 seeds, the same count as OpenAI-ES. Losing the pattern is therefore not a general
 property of training by gradients.
 
 **Snapshot scores are not enough.** Filtered and thresholded noise, with no dynamics at all, scores 0.62 on spots, as much as
