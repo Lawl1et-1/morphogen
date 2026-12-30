@@ -17,7 +17,8 @@ and that flatness makes patterns last.
 ![Main figure](results/m13_main/main_figure.png)
 
 *Spot rules left running to 16 T. **a** The best-scoring rule of each kind, chosen by its score at 1 T. **b** Every trained seed.
-**c** Flatness against drift, for rules that form spots. Made by `experiments/m13_figure.py`.*
+**c** Flatness against drift, for rules that form spots. Backprop seed 5 passes the automatic spot label but
+looks closer to a labyrinth. Made by `experiments/m13_figure.py`.*
 
 ## Findings
 
@@ -65,7 +66,7 @@ All tables, negative results and open questions of this study are in [docs/final
 - **Small samples.** 5 to 10 seeds per condition. With these counts only very large differences can be significant.
 - **One pattern, one network size, one machine.** The persistence study uses spots only.
 - **"Shows spots" is a coarse, automatic label.** Some rules that pass still draw ragged or elongated blobs (backprop seed 7
-  scores only 0.44). The score is therefore reported next to it.
+  scores only 0.44), and backprop seed 5 passes although it looks closer to a labyrinth. The score is therefore reported next to it.
 - **The flatness measure is relative to each rule's own score**, so high-scoring rules have more to lose. It is one of several
   possible definitions, close to that of Lehman et al. (2018).
 - **How a pattern is lost was studied in one pair of rules only.** In that pair the visible pigment drifts before the hidden
