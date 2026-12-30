@@ -15,6 +15,7 @@ from morphogen.utils import RESULTS, get_device, save_json, seed_everything  # n
 
 TIMES = (1, 2, 4, 8, 16)
 RUNS = ("backprop_spots", "backprop_spots_recover", "spots_b600")
+OUT = RESULTS / "m10_long_run"
 
 
 def main():
@@ -39,7 +40,7 @@ def main():
             out[run][p.name] = r
             shots[(run, p.name)] = imgs
             print(run, p.name, "T=%d" % T, " ".join(f"{k}T {v:.2f}" for k, v in r.items()), flush=True)
-    d = RESULTS / "m10_long_run"
+    d = OUT
     save_json(out, d / "results.json")
     rows = [("backprop_spots", "seed1"), ("backprop_spots_recover", "seed1"), ("spots_b600", "seed0")]
     names = ["backprop, seed 1", "backprop + recovery, seed 1", "evolved, new rules, seed 0"]
