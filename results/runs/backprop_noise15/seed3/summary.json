@@ -1,0 +1,25 @@
+{
+  "name": "backprop_noise15",
+  "seed": 3,
+  "algo": "adam_bptt",
+  "n_params": 656,
+  "selection_fitness": 0.25847750902175903,
+  "selected_at_gen": 400,
+  "test_fitness_mean": 0.26046717166900635,
+  "test_fitness_std": 0.019689315930008888,
+  "test_terms": {
+    "spec": 0.4448477029800415,
+    "bimodality": 0.9270575046539307,
+    "contrast_gate": 1.0,
+    "iso": 0.8848334550857544,
+    "topo": 0.5534690022468567,
+    "fill": 1.0,
+    "shape": 0.7407450079917908,
+    "stability": 0.6206870079040527,
+    "alive": 0.8373298645019531,
+    "score_T": 0.3641898036003113,
+    "score_T2": 0.44070982933044434
+  },
+  "wall_time_s": 4883.276138544083,
+  "evaluations": 3000
+}

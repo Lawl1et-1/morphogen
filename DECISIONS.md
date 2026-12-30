@@ -514,3 +514,15 @@ Collapsing: `backprop_spots/1`. Lasting: `backprop_pool/4`.
 Phase 3 used 5.9 of 12 GPU hours, so the two arms that were conditional on time are run: seeds 0-4 each, learning rate 0.004 as in D and F at 8 % (no new tuning), otherwise identical.
 Descriptive only: counts "forms and keeps to 16 T", flatness and score per seed at 0, 3, 8, 15 %. They do **not** change the registered verdict. No further seeds for any arm, to avoid stopping when a p-value looks good.
 The M14 baselines were started beside the last D seeds instead of after M13; they do not depend on its result.
+
+### F at 3 % and 15 % weight noise: results (descriptive, verdict unchanged)
+
+| weight noise | seeds | form | keep to 16 T | keep to 64 T | median flatness of forming rules | mean score at 1 T, all seeds |
+|---|---|---|---|---|---|---|
+| 3 % | 5 | 5 | 4 (0, 1, 2, 4) | 3 (0, 1, 2) | 0.87 | 0.67 |
+| 15 % | 5 | 4 (0, 2, 3, 4) | 2 (0, 4) | 1 (4) | 0.98 | 0.54 |
+
+- For comparison: no noise 3/10 keep, flatness 0.91; 8 % noise 4/5 keep, flatness 0.99.
+- Lasting does not follow flatness across the noise levels: at 3 % the rules are not flatter than without noise, yet 4 of 5 last; at 15 % they are flatter, yet 2 of 5 last.
+  This does not support H1, but the counts are small and no test was registered. H1 stays **undecided**.
+- No further seeds are run. Every seed: `results/m13_noise/table.md`.
