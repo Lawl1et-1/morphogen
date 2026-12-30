@@ -549,3 +549,7 @@ not a fair comparison of methods. Saved in `results/m14_baselines/rd_capacity.js
   0/5 last to 16 T. The hand-built rule (0.451) is also above seed 4, so the conclusion of the follow-up stands.
 - The interval method (Welch) was not named in the plan; it was chosen when the comparison was written, after the training scores were known.
 - GPU time after Gate 1: about 11 h by wall clock (limit 12).
+
+### Gate 3
+
+Approved by the user on 2026-12-30, with H1 undecided. No push, merge or publication was approved with it.
