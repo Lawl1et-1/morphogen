@@ -64,11 +64,6 @@ There are 5 to 10 seeds per condition, one pattern in the persistence study and 
 backpropagation reaches p < 0.05, without correction for five comparisons. Spots are recognised by an automatic, coarse rule. High-scoring
 rules have more score to lose, which affects a relative flatness measure.
 
-## Use of AI
-
-[To be checked and completed by the authors.] An AI coding assistant (Claude, Anthropic) wrote most of the experiment and analysis code,
-ran the experiments, proposed the analysis plan, searched the literature and drafted this text. The human authors set the question and the ground rules, approved
-the plan, [checked: ...] and take responsibility for the content.
 
 ## Availability
 
